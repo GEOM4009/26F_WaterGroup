@@ -130,7 +130,7 @@ def proc_dem(dem_name, wkdir):
 
 
 # at the moment there is not a way to specify a minimum stream length
-def stream_gen(dem_path, threshold):
+def stream_gen(dem_file, threshold):
     """
     Processes DEM to create stream network and other intermediate outputs.
 
@@ -152,7 +152,7 @@ def stream_gen(dem_path, threshold):
     wbe = wbw.WbEnvironment()
 
     # reading in raster to environment
-    dem = wbe.read_raster(dem_path)
+    dem = wbe.read_raster(dem_file)
 
     # filling dem [WILL NEED TO CHECK TO MAKE SURE THE SETTINGS ARE OPTIMIZED, WILL NEED TO DEAL WITH LAKES]
     wbe.hydrology.depressions_storage.fill_depressions(
@@ -201,3 +201,12 @@ def stream_gen(dem_path, threshold):
     )
     # the client wants the flow accumulation raster, streams raster, and streams vector
     # layers
+
+
+
+def main(wkdir, dem_file, input_image, threshold):
+    
+
+#calling main function
+if __name__ == "__main__":
+    main()
