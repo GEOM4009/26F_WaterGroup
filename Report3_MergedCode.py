@@ -1,3 +1,7 @@
+"""
+GEOM4009 Water Group Report 3 .py
+"""
+
 import rasterio as rio
 from rasterio.plot import show
 from rasterio.merge import merge
@@ -203,21 +207,17 @@ def stream_gen(dem_file, threshold):
     # layers
 
 
+def main(wkdir, dem_file, input_image, output_image, threshold, aoi):
+    main_planet(aoi)
+    output_path = mosaic(wkdir)
+    output_image = orthoimage(
+        dem_file=dem_file, input_image=input_image, output_image=output_image
+    )
 
-def main(wkdir, dem_file, input_image, threshold):
-    
 
-#calling main function
+# calling main function
 if __name__ == "__main__":
     main()
-
-
-
-
-
-
-
-
 
 
 """
@@ -251,13 +251,13 @@ from planet import Auth, Session, data_filter, order_request
 from shapely.geometry import shape
 from shapely.ops import unary_union
 
-
 ITEM_TYPE = "PSScene"
 
 
 # ----------------------------------------------------------
 # Helpers - Switched around the structure a bit (thanks reddit)
 # ----------------------------------------------------------
+
 
 def _run(coro):
     """Run asynchronous Planet code safely in Spyder."""
@@ -312,8 +312,9 @@ def normalize_aoi(aoi):
 
 
 # ----------------------------------------------------------
-# Planet Searcher Function 
+# Planet Searcher Function
 # ----------------------------------------------------------
+
 
 def search_scenes(
     aoi,
@@ -326,7 +327,7 @@ def search_scenes(
     api_key=None,
     max_view_angle=None,
     satellite_azimuth_range=None,
-    min_sun_elevation=None
+    min_sun_elevation=None,
 ):
     """
     Search for PlanetScope scenes.
@@ -336,15 +337,13 @@ def search_scenes(
     """
 
     start = datetime.combine(
-        date.fromisoformat(start_date),
-        datetime.min.time(),
-        timezone.utc
+        date.fromisoformat(start_date), datetime.min.time(), timezone.utc
     )
 
     end = datetime.combine(
         date.fromisoformat(end_date) + timedelta(days=1),
         datetime.min.time(),
-        timezone.utc
+        timezone.utc,
     )
 
     if end <= start:
@@ -355,16 +354,9 @@ def search_scenes(
 
     filters = [
         data_filter.geometry_filter(normalize_aoi(aoi)),
-
-        data_filter.date_range_filter(
-            "acquired", gte=start, lt=end
-        ),
-
-        data_filter.range_filter(
-            "cloud_cover", lte=max_cloud_cover
-        ),
-
-        data_filter.permission_filter()
+        data_filter.date_range_filter("acquired", gte=start, lt=end),
+        data_filter.range_filter("cloud_cover", lte=max_cloud_cover),
+        data_filter.permission_filter(),
     ]
 
     # Additional filters selected by the user (these wont affect the download priority stuff)
@@ -373,18 +365,12 @@ def search_scenes(
         filters.append(data_filter.std_quality_filter())
 
     if max_view_angle is not None:
-        filters.append(
-            data_filter.range_filter(
-                "view_angle", lte=max_view_angle
-            )
-        )
+        filters.append(data_filter.range_filter("view_angle", lte=max_view_angle))
 
     if sun_azimuth_range is not None:
         filters.append(
             data_filter.range_filter(
-                "sun_azimuth",
-                gte=sun_azimuth_range[0],
-                lte=sun_azimuth_range[1]
+                "sun_azimuth", gte=sun_azimuth_range[0], lte=sun_azimuth_range[1]
             )
         )
 
@@ -393,30 +379,23 @@ def search_scenes(
             data_filter.range_filter(
                 "satellite_azimuth",
                 gte=satellite_azimuth_range[0],
-                lte=satellite_azimuth_range[1]
+                lte=satellite_azimuth_range[1],
             )
         )
 
     if min_sun_elevation is not None:
-        filters.append(
-            data_filter.range_filter(
-                "sun_elevation", gte=min_sun_elevation
-            )
-        )
+        filters.append(data_filter.range_filter("sun_elevation", gte=min_sun_elevation))
 
     async def search():
 
-        async with Session(
-            auth=Auth.from_key(api_key)
-        ) as session:
+        async with Session(auth=Auth.from_key(api_key)) as session:
 
             client = session.client("data")
 
             return [
-                scene async for scene in client.search(
-                    [ITEM_TYPE],
-                    data_filter.and_filter(filters),
-                    limit=limit
+                scene
+                async for scene in client.search(
+                    [ITEM_TYPE], data_filter.and_filter(filters), limit=limit
                 )
             ]
 
@@ -426,6 +405,7 @@ def search_scenes(
 # ----------------------------------------------------------
 # AOI Coverage Function
 # ----------------------------------------------------------
+
 
 def check_aoi_coverage(aoi, scenes):
     """
@@ -439,27 +419,18 @@ def check_aoi_coverage(aoi, scenes):
 
     polygon = shape(normalize_aoi(aoi))
 
-    footprints = unary_union([
-        shape(scene["geometry"]) for scene in scenes
-    ])
+    footprints = unary_union([shape(scene["geometry"]) for scene in scenes])
 
-    return (
-        polygon.intersection(footprints).area
-        / polygon.area
-    )
+    return polygon.intersection(footprints).area / polygon.area
 
 
 # ----------------------------------------------------------
 # Order Function - Composite and Clip
 # ----------------------------------------------------------
 
+
 def order_composite(
-    aoi,
-    scenes,
-    out_dir,
-    product_bundle="analytic_sr_udm2",
-    dry_run=True,
-    api_key=None
+    aoi, scenes, out_dir, product_bundle="analytic_sr_udm2", dry_run=True, api_key=None
 ):
     """Preview or download a clipped Planet mosaic."""
 
@@ -468,26 +439,20 @@ def order_composite(
 
     # Put lower-cloud scenes last in the mosaic.
     scenes = sorted(
-        scenes,
-        key=lambda x: x["properties"].get("cloud_cover", 1),
-        reverse=True
+        scenes, key=lambda x: x["properties"].get("cloud_cover", 1), reverse=True
     )
 
     request = order_request.build_request(
         name="WheresMyWater_composite",
-
         products=[
             order_request.product(
-                [scene["id"] for scene in scenes],
-                product_bundle,
-                ITEM_TYPE
+                [scene["id"] for scene in scenes], product_bundle, ITEM_TYPE
             )
         ],
-
         tools=[
             order_request.composite_tool(),
-            order_request.clip_tool(normalize_aoi(aoi))
-        ]
+            order_request.clip_tool(normalize_aoi(aoi)),
+        ],
     )
 
     # Preview the order without downloading
@@ -501,9 +466,7 @@ def order_composite(
 
     async def download():
 
-        async with Session(
-            auth=Auth.from_key(api_key)
-        ) as session:
+        async with Session(auth=Auth.from_key(api_key)) as session:
 
             client = session.client("orders")
 
@@ -513,10 +476,7 @@ def order_composite(
 
             await client.wait(order["id"])
 
-            return await client.download_order(
-                order["id"],
-                directory=Path(out_dir)
-            )
+            return await client.download_order(order["id"], directory=Path(out_dir))
 
     return _run(download())
 
@@ -524,6 +484,7 @@ def order_composite(
 # ----------------------------------------------------------
 # User Input Functions
 # ----------------------------------------------------------
+
 
 def ask_number(question, default=None, minimum=0, maximum=100):
     """Ask for a number and check that it is valid."""
@@ -556,9 +517,7 @@ def ask_azimuth(question):
             return None
 
         try:
-            low, high = [
-                float(x) for x in answer.split(",")
-            ]
+            low, high = [float(x) for x in answer.split(",")]
 
             if 0 <= low <= high <= 360:
                 return low, high
@@ -589,7 +548,8 @@ def ask_date(question):
 # Main Program - Actual interactable tool
 # ----------------------------------------------------------
 
-def main(aoi=None):
+
+def main_planet(aoi=None):
     """Run Planet imagery search with user-selected filters."""
 
     print("\n=== WheresMyWater: Planet Imagery Finder ===")
@@ -609,21 +569,27 @@ def main(aoi=None):
 
         sample_aoi = {
             "type": "Polygon",
-            "coordinates": [[
-                [-75.75, 45.35],
-                [-75.60, 45.35],
-                [-75.60, 45.45],
-                [-75.75, 45.45],
-                [-75.75, 45.35]
-            ]]
+            "coordinates": [
+                [
+                    [-75.75, 45.35],
+                    [-75.60, 45.35],
+                    [-75.60, 45.45],
+                    [-75.75, 45.45],
+                    [-75.75, 45.35],
+                ]
+            ],
         }
 
         print("AOI must use WGS84 longitude/latitude (EPSG:4326).")
 
-        path = input(
-            "AOI GeoJSON path (e.g. E:\\GIS\\aoi.geojson); "
-            "Enter = sample Ottawa AOI: "
-        ).strip().strip('"')
+        path = (
+            input(
+                "AOI GeoJSON path (e.g. E:\\GIS\\aoi.geojson); "
+                "Enter = sample Ottawa AOI: "
+            )
+            .strip()
+            .strip('"')
+        )
 
         aoi = path if path else sample_aoi
 
@@ -635,79 +601,53 @@ def main(aoi=None):
 
     print("\n--- Choose Planet imagery filters ---")
 
-    start = ask_date(
-        "Start date (YYYY-MM-DD, e.g. 2025-08-15): "
-    )
+    start = ask_date("Start date (YYYY-MM-DD, e.g. 2025-08-15): ")
 
-    end = ask_date(
-        "End date (YYYY-MM-DD, e.g. 2025-08-30): "
-    )
+    end = ask_date("End date (YYYY-MM-DD, e.g. 2025-08-30): ")
 
     while end < start:
         print("End date must not be before start date.")
-        end = ask_date(
-            "End date (YYYY-MM-DD, e.g. 2025-08-30): "
-        )
+        end = ask_date("End date (YYYY-MM-DD, e.g. 2025-08-30): ")
 
-    cloud = ask_number(
-        "Maximum cloud cover % (e.g. 5 means 5%) [10]: ",
-        10
-    )
+    cloud = ask_number("Maximum cloud cover % (e.g. 5 means 5%) [10]: ", 10)
 
     view = ask_number(
-        "Maximum view angle degrees (e.g. 15; Enter = no limit): ",
-        None, 0, 90
+        "Maximum view angle degrees (e.g. 15; Enter = no limit): ", None, 0, 90
     )
 
-    sun_az = ask_azimuth(
-        "Sun azimuth min,max degrees (e.g. 120,200; Enter = skip): "
-    )
+    sun_az = ask_azimuth("Sun azimuth min,max degrees (e.g. 120,200; Enter = skip): ")
 
     sat_az = ask_azimuth(
         "Satellite azimuth min,max degrees (e.g. 100,250; Enter = skip): "
     )
 
     sun_elev = ask_number(
-        "Minimum sun elevation degrees (e.g. 25; Enter = skip): ",
-        None, -90, 90
+        "Minimum sun elevation degrees (e.g. 25; Enter = skip): ", None, -90, 90
     )
 
-    quality = input(
-        "Standard-quality images only? (yes/no) [yes]: "
-    ).strip().lower()
+    quality = input("Standard-quality images only? (yes/no) [yes]: ").strip().lower()
 
     while quality not in ("", "yes", "no", "y", "n"):
-        quality = input(
-            "Enter yes or no [yes]: "
-        ).strip().lower()
+        quality = input("Enter yes or no [yes]: ").strip().lower()
 
-    min_cover = ask_number(
-        "Minimum AOI covered by EACH scene % [0]: ",
-        0
+    min_cover = ask_number("Minimum AOI covered by EACH scene % [0]: ", 0)
+
+    limit = int(
+        ask_number("Max search results (whole number, e.g. 100) [100]: ", 100, 1, 10000)
     )
 
-    limit = int(ask_number(
-        "Max search results (whole number, e.g. 100) [100]: ",
-        100, 1, 10000
-    ))
-
-    count = int(ask_number(
-        "Max scenes to order (whole number, e.g. 10) [10]: ",
-        10, 1, 1000
-    ))
+    count = int(
+        ask_number("Max scenes to order (whole number, e.g. 10) [10]: ", 10, 1, 1000)
+    )
 
     print("\nBundle options:")
     print("1 = 4-band surface reflectance")
     print("2 = 8-band surface reflectance")
 
-    bundle_choice = input(
-        "Choose 1 or 2 [1]: "
-    ).strip()
+    bundle_choice = input("Choose 1 or 2 [1]: ").strip()
 
     while bundle_choice not in ("", "1", "2"):
-        bundle_choice = input(
-            "Enter 1 or 2 [1]: "
-        ).strip()
+        bundle_choice = input("Enter 1 or 2 [1]: ").strip()
 
     if bundle_choice == "2":
         bundle = "analytic_8b_sr_udm2"
@@ -715,8 +655,7 @@ def main(aoi=None):
         bundle = "analytic_sr_udm2"
 
     output = input(
-        "Output folder (e.g. E:\\GIS\\planet_output) "
-        "[planet_output]: "
+        "Output folder (e.g. E:\\GIS\\planet_output) " "[planet_output]: "
     ).strip()
 
     if output == "":
@@ -741,7 +680,7 @@ def main(aoi=None):
             api_key=api_key,
             max_view_angle=view,
             satellite_azimuth_range=sat_az,
-            min_sun_elevation=sun_elev
+            min_sun_elevation=sun_elev,
         )
 
     except Exception as error:
@@ -755,25 +694,21 @@ def main(aoi=None):
         return
 
     # ------------------------------------------------------
-    # Check image coverage 
+    # Check image coverage
     # ------------------------------------------------------
 
     polygon = shape(aoi)
 
     suitable = [
-        scene for scene in scenes
-        if (
-            polygon.intersection(
-                shape(scene["geometry"])
-            ).area / polygon.area * 100
-        ) >= min_cover
+        scene
+        for scene in scenes
+        if (polygon.intersection(shape(scene["geometry"])).area / polygon.area * 100)
+        >= min_cover
     ]
 
     # Select scenes with the lowest cloud cover first
 
-    suitable.sort(
-        key=lambda x: x["properties"].get("cloud_cover", 1)
-    )
+    suitable.sort(key=lambda x: x["properties"].get("cloud_cover", 1))
 
     selected = suitable[:count]
 
@@ -789,9 +724,7 @@ def main(aoi=None):
             cloud_text = "unknown"
 
         print(
-            scene["id"],
-            "|", scene["properties"].get("acquired"),
-            "| cloud", cloud_text
+            scene["id"], "|", scene["properties"].get("acquired"), "| cloud", cloud_text
         )
 
     if not selected:
@@ -807,14 +740,7 @@ def main(aoi=None):
     # Preview your order
     # ------------------------------------------------------
 
-    order_composite(
-        aoi,
-        selected,
-        output,
-        bundle,
-        dry_run=True,
-        api_key=api_key
-    )
+    order_composite(aoi, selected, output, bundle, dry_run=True, api_key=api_key)
 
     # ------------------------------------------------------
     # Double check before downloading
@@ -822,9 +748,7 @@ def main(aoi=None):
 
     print("\nReal Planet orders may use quota or incur charges.")
 
-    confirm = input(
-        "Type ORDER to download; Enter to stop: "
-    ).strip()
+    confirm = input("Type ORDER to download; Enter to stop: ").strip()
 
     if confirm != "ORDER":
         print("Stopped. No order submitted.")
@@ -832,12 +756,7 @@ def main(aoi=None):
 
     try:
         files = order_composite(
-            aoi,
-            selected,
-            output,
-            bundle,
-            dry_run=False,
-            api_key=api_key
+            aoi, selected, output, bundle, dry_run=False, api_key=api_key
         )
 
         print("Downloaded:", files)
@@ -855,27 +774,16 @@ if __name__ == "__main__":
     main()
 
 
+# main funtion of the whole script
+# does not work yet as all of the script has not ben merged
+def main(wkdir, dem_file, input_image, output_image, threshold, aoi):
+    main_planet(aoi)
+    output_path = mosaic(wkdir)
+    output_image = orthoimage(
+        dem_file=dem_file, input_image=input_image, output_image=output_image
+    )
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+# calling main function
+if __name__ == "__main__":
+    main()
