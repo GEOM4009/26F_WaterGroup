@@ -73,7 +73,7 @@ def _run(coro):
     return result["value"]
 
 
-def normalize_aoi(aoi):
+def normalize_aoi(aoi): # might not be required depending on how we link our code togeter
     """Accept a GeoJSON file or polygon."""
 
     if isinstance(aoi, (str, Path)):
@@ -278,7 +278,7 @@ def order_composite(
         ]
     )
 
-    # Preview the order without downloading
+    # "Preview" the order without downloading
 
     if dry_run:
         print("\nORDER PREVIEW - no download or quota used:")
