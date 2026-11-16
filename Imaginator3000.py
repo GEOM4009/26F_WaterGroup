@@ -36,7 +36,8 @@ from getpass import getpass
 from pathlib import Path
 
 from planet import Auth, Session, data_filter, order_request
-from shapely.geometry import shape
+import geopandas as gpd
+from shapely.geometry import shape, mapping
 from shapely.ops import unary_union
 
 
@@ -73,23 +74,46 @@ def _run(coro):
     return result["value"]
 
 
-def normalize_aoi(aoi): # might not be required depending on how we link our code togeter
-    """Accept a GeoJSON file or polygon."""
+# ---------------------------------------------------------
+# THIS WILL HAVE TO CHANGE - i tried to fit the aoi into my old code but i can simplify much further
+# ---------------------------------------------------------
+def normalize_aoi(aoi):
+    """
+    Convert Charles's GeoDataFrame into a GeoJSON polygon.
 
-    if isinstance(aoi, (str, Path)):
-        aoi = json.loads(Path(aoi).read_text())
+    Also accepts a GeoJSON file or an existing polygon.
+    Planet requires coordinates in EPSG:4326.
+    """
 
-    elif hasattr(aoi, "__geo_interface__"):
-        aoi = aoi.__geo_interface__
+    # I changed this a bunch to accept chuck's aoi
+    if isinstance(aoi, gpd.GeoDataFrame):
 
+        if aoi.empty:
+            raise ValueError("The AOI GeoDataFrame is empty.")
+
+        if aoi.crs is None:
+            raise ValueError("The AOI has no defined CRS.")
+
+        # Convert to WGS84 for the Planet API
+        aoi = aoi.to_crs(epsg=4326)
+
+        # Combine all geometries into one AOI
+        polygon = unary_union(aoi.geometry.dropna())
+
+        aoi = mapping(polygon)
+
+    # Extract geometry from GeoJSON features
     if aoi.get("type") == "FeatureCollection":
-        if len(aoi["features"]) != 1:
-            raise ValueError("AOI must contain one feature.")
-        aoi = aoi["features"][0]
+        polygons = [
+            shape(feature["geometry"])
+            for feature in aoi["features"]
+        ]
+        aoi = mapping(unary_union(polygons))
 
     if aoi.get("type") == "Feature":
         aoi = aoi["geometry"]
 
+    # Check that the result is a valid polygon that planet will like
     if aoi.get("type") not in ("Polygon", "MultiPolygon"):
         raise ValueError("AOI must be a polygon.")
 
@@ -97,7 +121,6 @@ def normalize_aoi(aoi): # might not be required depending on how we link our cod
         raise ValueError("AOI polygon is invalid.")
 
     return aoi
-
 
 # ----------------------------------------------------------
 # Planet Searcher Function 
