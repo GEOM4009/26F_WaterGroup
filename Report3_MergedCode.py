@@ -8,7 +8,26 @@ from rasterio.merge import merge
 import matplotlib.pyplot as plt
 import glob
 from osgeo import gdal
+import whitebox_workflows as wbw
 
+import asyncio
+import json
+import threading
+
+from datetime import date, datetime, timedelta, timezone
+from getpass import getpass
+from pathlib import Path
+
+from planet import Auth, Session, data_filter, order_request
+from shapely.geometry import shape
+from shapely.ops import unary_union
+
+import os
+import geopandas as gpd
+from shapely.geometry import box
+import argparse
+import rasterio #need to change to rio as that is already imported
+from rasterio.mask import mask
 
 # DEM mosaicing and image orthorectification section
 # Done by Samuel
@@ -108,8 +127,6 @@ def proc_dem(dem_name, wkdir):
     None
     """
 
-    from osgeo import gdal
-    import os
 
     # assigning working directory
     os.chdir(wkdir)
@@ -126,12 +143,20 @@ def proc_dem(dem_name, wkdir):
         ],
     )
 
+#the input file should be changed to output_path from the mosaic function
     gdal.Translate(
         "WorldDEMNeo_DTM_015_N63_50_W135_50_DEM_fixed.tif",
         testing_dem_path,
         options=translate,
     )
 
+#warp put here for now, but should probably be moved to earlier function
+gdal.Warp(
+    "WorldDEMNeo_DTM_015_N63_50_W135_50_DEM_proj.tif",
+    "WorldDEMNeo_DTM_015_N63_50_W135_50_DEM_fixed.tif",
+    dstSRS="EPSG:3578",
+    resampleAlg="bilinear",
+)
 
 # at the moment there is not a way to specify a minimum stream length
 def stream_gen(dem_file, threshold):
@@ -150,21 +175,47 @@ def stream_gen(dem_file, threshold):
     None
     """
 
-    import whitebox_workflows as wbw
 
     # creating whitebox environment
     wbe = wbw.WbEnvironment()
+    
+    #creating whitebox toolbox env so I can use the olympic smoothing tool
+    wbt = whitebox.WhiteboxTools()
+    
+    #wbt requires a working dir to put the outputs
+    #later an input code should be put at the top of the script so it is not hardcoded
+    wbt.set_working_dir(
+        "C:\\Users\\tarly\\Documents\\University\\Fall_2026\\GEOM4009\\GroupProject\\whitebox_test"
+    )
 
     # reading in raster to environment
     dem = wbe.read_raster(dem_file)
-
-    # filling dem [WILL NEED TO CHECK TO MAKE SURE THE SETTINGS ARE OPTIMIZED, WILL NEED TO DEAL WITH LAKES]
-    wbe.hydrology.depressions_storage.fill_depressions(
-        dem=dem, flat_increment=0.001, output="dem_filled_output.tif", fill=True
+    
+    # specifying no data value
+    dem_nodata = wbe.conversion.raster_vector_conversion.set_nodata_value(
+        input=dem, back_value=0, output="dem_nodata.tif"
+    )
+    
+    #olympic smoothing filter to remove noise
+    olympic = wbt.olympic_filter(
+        i="dem_nodata.tif", filterx=7, filtery=7, output="olympic_dem.tif"
     )
 
-    # read in filled dem
-    dem_filled = wbe.read_raster("dem_filled_output.tif")
+    #reading in output to wbe environment
+    olympic_dem = wbe.read_raster("olympic_dem.tif")
+    
+    
+    #breached and then filled 
+    dem_breached = wbe.hydrology.depressions_storage.breach_depressions_least_cost(
+        dem=olympic_dem,
+        dist=50,
+        fill_deps=True,
+        output="breached.tif",
+    )
+    
+    #reading in filled dem
+    dem_filled = wbe.read_raster("breached.tif")
+
 
     # creating D8 flow direction
     wbe.hydrology.flow_routing.d8_pointer(dem=dem_filled, output="d8.tif")
