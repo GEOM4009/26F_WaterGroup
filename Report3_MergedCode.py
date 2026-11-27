@@ -1,5 +1,14 @@
 """
-GEOM4009 Water Group Report 3 .py
+GEOM4009_WaterGroup.py
+
+Downloads Planet imagery, mosaics WorldDEM Neo tiles, generates synthetic stream network
+for given AOI
+
+[MORE IN DEPTH SUMMARY]
+
+Authors:
+    spatulamcguillicuty
+    
 """
 
 import rasterio as rio
