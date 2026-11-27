@@ -1,5 +1,14 @@
 """
-GEOM4009 Water Group Report 3 .py
+GEOM4009_WaterGroup.py
+
+Downloads Planet imagery, mosaics WorldDEM Neo tiles, generates synthetic stream network
+for given AOI
+
+[MORE IN DEPTH SUMMARY]
+
+Authors:
+    spatulamcguillicuty
+    
 """
 
 import rasterio as rio
@@ -142,21 +151,20 @@ def proc_dem(dem_name, wkdir):
             "PREDICTOR=1",
         ],
     )
-
-#the input file should be changed to output_path from the mosaic function
+    
+    #the input file should be changed to output_path from the mosaic function
     gdal.Translate(
         "WorldDEMNeo_DTM_015_N63_50_W135_50_DEM_fixed.tif",
         testing_dem_path,
         options=translate,
     )
-
-#warp put here for now, but should probably be moved to earlier function
-gdal.Warp(
-    "WorldDEMNeo_DTM_015_N63_50_W135_50_DEM_proj.tif",
-    "WorldDEMNeo_DTM_015_N63_50_W135_50_DEM_fixed.tif",
-    dstSRS="EPSG:3578",
-    resampleAlg="bilinear",
-)
+    #warp put here for now, but should probably be moved to earlier function
+    gdal.Warp(
+        "WorldDEMNeo_DTM_015_N63_50_W135_50_DEM_proj.tif",
+        "WorldDEMNeo_DTM_015_N63_50_W135_50_DEM_fixed.tif",
+        dstSRS="EPSG:3578",
+        resampleAlg="bilinear",
+        )
 
 # at the moment there is not a way to specify a minimum stream length
 def stream_gen(dem_file, threshold):
@@ -197,8 +205,9 @@ def stream_gen(dem_file, threshold):
     )
     
     #olympic smoothing filter to remove noise
+    #the filter size is rather arbitrary at this point
     olympic = wbt.olympic_filter(
-        i="dem_nodata.tif", filterx=7, filtery=7, output="olympic_dem.tif"
+        i="dem_nodata.tif", filterx=5, filtery=5, output="olympic_dem.tif"
     )
 
     #reading in output to wbe environment
@@ -206,6 +215,7 @@ def stream_gen(dem_file, threshold):
     
     
     #breached and then filled 
+    #breach distance is currently the default shown in the whitbox documentation
     dem_breached = wbe.hydrology.depressions_storage.breach_depressions_least_cost(
         dem=olympic_dem,
         dist=50,
@@ -1358,6 +1368,43 @@ def main():
     mosaic_file = dem_mosaicker(intersecting_dems, args.output_dir)
 
     clipped_dem = dem_clipper(mosaic_file, buffered_aoi, args.output_dir)
+
+
+def getconfig(cfg_path):
+    """
+    Open config file and read contents.
+
+
+    Parameters
+    ----------
+    cfg_path : str
+        path to config file
+
+    Returns
+    -------
+    config: tuple
+        directory, threshold,
+
+    """
+    cfg = os.path.expanduser(cfg_path)
+    config = RawConfigParser()  # run the parser
+
+    try:
+        config.read(cfg)  # read file
+        # now get the variables stored in the config file
+        # there are 3 categories - names, logging, and settings [EDIT]
+
+        directory = config.get("Inputs", "directory")
+        #contestants = config.get("Names", "contestants")
+        threshold = config.get("Hydro", "flow_accum_threshold")
+
+    except:
+        print("Trouble reading config file, please check the file and path are valid\n")
+        sys.exit(1)
+
+    return (directory,threshold,)
+
+
 
 
 if __name__ == "__main__":
