@@ -58,6 +58,33 @@ def mosaic(filepath):
     
     return output_path
 
+def clip_image(file, aoi):
+    '''
+    
+    Parameters
+    ----------
+    file : The DEM File.
+    aoi : The aoi based on a bounding box or geometry.
+
+    Returns
+    -------
+    out_image: The clipped output image
+
+    ''' 
+    boundary = gpd.read_file(aoi)
+
+    with rio.open(file) as src:
+        if boundary.crs != src.crs:
+            boundary = boundary.to_crs(src.crs)
+    
+        out_image, out_transform = mask(src, boundary.geometry, crop=True)
+        out_meta = src.meta.copy()
+
+    out_meta.update({"driver": "GTiff","height": out_image.shape[1],"width": out_image.shape[2],"transform": out_transform,})
+    
+    with rio.open("clipped_dem.tif", "w", **out_meta) as dest:
+        dest.write(out_image)
+
 def orthoimage(dem_file, input_image, output_image):
     '''
 
