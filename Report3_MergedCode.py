@@ -1383,7 +1383,7 @@ def getconfig(cfg_path):
     Returns
     -------
     config: tuple
-        user, contestants, logfile, level, uppercase
+        directory, threshold,
 
     """
     cfg = os.path.expanduser(cfg_path)
@@ -1394,20 +1394,15 @@ def getconfig(cfg_path):
         # now get the variables stored in the config file
         # there are 3 categories - names, logging, and settings [EDIT]
 
-        user = config.get("Names", "user")
-        contestants = config.get("Names", "contestants")
-        logfile = config.get("Logging", "logfile")
-        level = config.get("Logging", "level")
-        uppercase = config.get("Settings", "uppercase")
-        if uppercase.lower() == "true":
-            uppercase = True
-        else:
-            uppercase = False
+        directory = config.get("Inputs", "directory")
+        #contestants = config.get("Names", "contestants")
+        threshold = config.get("Hydro", "flow_accum_threshold")
+
     except:
         print("Trouble reading config file, please check the file and path are valid\n")
         sys.exit(1)
 
-    return (user, contestants, logfile, level, uppercase)
+    return (directory,threshold,)
 
 
 
