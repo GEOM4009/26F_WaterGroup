@@ -276,7 +276,10 @@ def order_composite(
 
     if not scenes:
         raise ValueError("No scenes selected.")
-
+    
+    if not api_key:
+        raise ValueError("Planet API key required.")
+        
     # Put lower-cloud scenes last in the mosaic.
     scenes = sorted(
         scenes,
@@ -284,6 +287,7 @@ def order_composite(
         reverse=True
     )
 
+    # building the order
     request = order_request.build_request(
         name="WheresMyWater_composite",
 
@@ -301,14 +305,20 @@ def order_composite(
         ]
     )
 
-    # "Preview" the order without downloading
+    # "Preview" the order without downloading first
 
     if dry_run:
         print("\nORDER PREVIEW - no download or quota used:")
         print(json.dumps(request, indent=2))
         return None
 
-    Path(out_dir).mkdir(parents=True, exist_ok=True)
+    # Create and display the absolute path
+    
+    output_path = Path(out_dir).expanduser().resolve()
+    output_path.mkdir(parents=True, exist_ok=True)
+
+    print("Output folder:", output_path)
+
 
     async def download():
 
@@ -318,17 +328,66 @@ def order_composite(
 
             client = session.client("orders")
 
+            # Actually submit the order
+            print("\nSubmitting order to Planet...")
             order = await client.create_order(request)
 
-            print("Order ID:", order["id"])
+            order_id = order["id"]
 
-            await client.wait(order["id"])
+            print("Order ID:", order_id)
+            print("Waiting for Planet to process imagery...")
+            
+            # Cool status display
+            state = await client.wait(
+                order_id,
+                delay=10,
+                max_attempts=360,
+                callback=print)
+            
+            print("Final order status:", state)
+            
+            # check on the order
+            if state not in ("success", "partial"):
+                details = await client.get_order(order_id)
+                print(json.dumps(details, indent=2))
+                raise RuntimeError(
+                    f"Planet order ended with status: {state}"
+                )
 
-            return await client.download_order(
-                order["id"],
-                directory=Path(out_dir)
+            if state == "partial":
+                print("Warning: Some imagery was not delivered.")
+            
+            # Download the full completed order from planet
+            print("\nDownloading imagery...")
+
+            files = await client.download_order(
+                order_id,
+                directory=output_path,
+                progress_bar=True
             )
+            
+            # Find all the imagery files
+            imagery_files = [
+                Path(file).resolve()
+                for file in files
+                if Path(file).suffix.lower() in (".tif", ".tiff")
+                and "udm" not in Path(file).name.lower()
+                and Path(file).is_file()
+                and Path(file).stat().st_size > 0
+            ]
 
+            if not imagery_files:
+                raise RuntimeError(
+                    "Order downloaded but no imagery TIFF was found."
+                )
+
+            print("\nImagery successfully downloaded:")
+
+            for file in imagery_files:
+                print(file)
+
+            return imagery_files
+    
     return _run(download())
 
 
@@ -531,7 +590,13 @@ def main(aoi=None):
     ).strip()
 
     if output == "":
-        output = "planet_output"
+        output = path.home() / "planet_output"
+        
+    output = Path(output.strip('"') if isinstance(
+        output, str
+    ) else output).expanduser().resolve()
+    
+    print("Imagery will be saved to:", output)
 
     # ------------------------------------------------------
     # Search Planet API for real
@@ -653,10 +718,14 @@ def main(aoi=None):
 
         print("Downloaded:", files)
 
+# PUT BACK WHEN YOU OUTPUT THE FINAL PRODUCT DUDE!!!
+#    except Exception as error:
+#        print("Order/download failed:", error)
+#        print("Check your Planet account before retrying.")
+    
     except Exception as error:
         print("Order/download failed:", error)
-        print("Check your Planet account before retrying.")
-
+        raise
 
 # ----------------------------------------------------------
 # Runnith thy program
