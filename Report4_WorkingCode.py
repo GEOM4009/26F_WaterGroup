@@ -467,9 +467,7 @@ def main(aoi):
     aoi = normalize_aoi(aoi)
 
     print("AOI received and successfully processed.")
-
-    # User chooses all the imagery filters
-    print("\n--- Choose Planet imagery filters ---")
+    
     # ------------------------------------------------------
     # User chooses all the imagery filters
     # ------------------------------------------------------
@@ -704,4 +702,4 @@ def main(aoi):
 # ----------------------------------------------------------
 
 if __name__ == "__main__":
-    main()
+    main(aoi)
