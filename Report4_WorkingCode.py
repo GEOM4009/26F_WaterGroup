@@ -34,13 +34,17 @@ from pathlib import Path
 
 from planet import Auth, Session, data_filter, order_request
 import geopandas as gpd
-from shapely.geometry import shape, mapping
+from shapely.geometry import shape, mapping, box
 from shapely.ops import unary_union
 
 
 ITEM_TYPE = "PSScene"
 
-
+# Simulate the GeoDataFrame from Charles
+aoi = gpd.GeoDataFrame(
+    geometry=[box(-75.75, 45.35, -75.60, 45.45)],
+    crs="EPSG:4326"
+)
 # ----------------------------------------------------------
 # Helpers - Switched around the structure a bit (thanks reddit)
 # ----------------------------------------------------------
@@ -72,7 +76,7 @@ def _run(coro):
 
 
 # ---------------------------------------------------------
-# THIS WILL HAVE TO CHANGE - i tried to fit the aoi into my old code but i can simplify much further
+# AOI reformatter (now with Charles input capabilities)
 # ---------------------------------------------------------
 def normalize_aoi(aoi):
     """
@@ -99,21 +103,11 @@ def normalize_aoi(aoi):
 
         aoi = mapping(polygon)
 
-    # Extract geometry from GeoJSON features
-    if aoi.get("type") == "FeatureCollection":
-        polygons = [
-            shape(feature["geometry"])
-            for feature in aoi["features"]
-        ]
-        aoi = mapping(unary_union(polygons))
-
-    if aoi.get("type") == "Feature":
-        aoi = aoi["geometry"]
-
-    # Check that the result is a valid polygon that planet will like
+    # Check polygon type
     if aoi.get("type") not in ("Polygon", "MultiPolygon"):
         raise ValueError("AOI must be a polygon.")
 
+    # Check polygon validity
     if shape(aoi).is_empty or not shape(aoi).is_valid:
         raise ValueError("AOI polygon is invalid.")
 
@@ -456,46 +450,26 @@ def ask_date(question):
 # Main Program - Actual interactable tool
 # ----------------------------------------------------------
 
-def main(aoi=None):
+def main(aoi):
     """Run Planet imagery search with user-selected filters."""
 
     print("\n=== WheresMyWater: Planet Imagery Finder ===")
     print("Press Enter to accept defaults or skip optional filters.\n")
 
     # API key
-
     api_key = getpass("Planet API key (hidden input): ").strip()
 
     if not api_key:
         print("A Planet API key is required.")
         return
-
-    # AOI - temporary until Charles's AOI is integrated
-
-    if aoi is None:
-
-        sample_aoi = {
-            "type": "Polygon",
-            "coordinates": [[
-                [-75.75, 45.35],
-                [-75.60, 45.35],
-                [-75.60, 45.45],
-                [-75.75, 45.45],
-                [-75.75, 45.35]
-            ]]
-        }
-
-        print("AOI must use WGS84 longitude/latitude (EPSG:4326).")
-
-        path = input(
-            "AOI GeoJSON path (e.g. E:\\GIS\\aoi.geojson); "
-            "Enter = sample Ottawa AOI: "
-        ).strip().strip('"')
-
-        aoi = path if path else sample_aoi
-
+        
+    # Receive AOI from Charles's module
     aoi = normalize_aoi(aoi)
 
+    print("AOI received and successfully processed.")
+
+    # User chooses all the imagery filters
+    print("\n--- Choose Planet imagery filters ---")
     # ------------------------------------------------------
     # User chooses all the imagery filters
     # ------------------------------------------------------
@@ -587,7 +561,7 @@ def main(aoi=None):
     ).strip()
 
     if output == "":
-        output = path.home() / "planet_output"
+        output = Path.home() / "planet_output"
         
     output = Path(output.strip('"') if isinstance(
         output, str
@@ -714,6 +688,7 @@ def main(aoi=None):
         )
 
         print("Downloaded:", files)
+        return files
 
 # PUT BACK WHEN YOU OUTPUT THE FINAL PRODUCT DUDE!!!
 #    except Exception as error:
