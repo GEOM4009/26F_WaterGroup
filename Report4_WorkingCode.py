@@ -6,7 +6,7 @@ Created on Fri Nov 27 13:17:52 2026
 """
 
 """
-WheresMyWater - Planet Imagery Finder
+Planet Imagery Finder
 
 Malcolm Smith Robson
 Code developed based on Planet.com API tutorials, Reddit, and chatgpt
@@ -37,10 +37,10 @@ import geopandas as gpd
 from shapely.geometry import shape, mapping, box
 from shapely.ops import unary_union
 
-import whitebox_workflows as wbw
-from osgeo import gdal
+#import whitebox_workflows as wbw
+#from osgeo import gdal
 import os
-import whitebox
+#import whitebox
 import sys
 from configparser import RawConfigParser
 import argparse
@@ -343,66 +343,32 @@ def order_composite(
 
 
 # ----------------------------------------------------------
-# User Input Functions
+# Optional Config Inputs
 # ----------------------------------------------------------
 
+def optional_number(value):
+    """Convert optional config inputs into numbers."""
 
-def ask_number(question, default=None, minimum=0, maximum=100):
-    """Ask for a number and check that it is valid."""
+    if value.strip() == "":
+        return None
 
-    while True:
-        answer = input(question).strip()
-
-        if answer == "":
-            return default
-
-        try:
-            number = float(answer)
-
-            if minimum <= number <= maximum:
-                return number
-
-        except ValueError:
-            pass
-
-        print(f"Enter a number from {minimum} to {maximum}.")
+    return float(value)
 
 
-def ask_azimuth(question):
-    """Ask for an azimuth range such as 120,200."""
+def optional_azimuth(value):
+    """Convert an azimuth input into a range."""
 
-    while True:
-        answer = input(question).strip()
+    if value.strip() == "":
+        return None
 
-        if answer == "":
-            return None
+    low, high = [float(x) for x in value.split(",")]
 
-        try:
-            low, high = [float(x) for x in answer.split(",")]
+    if not 0 <= low <= high <= 360:
+        raise ValueError("Invalid azimuth range.")
 
-            if 0 <= low <= high <= 360:
-                return low, high
-
-        except ValueError:
-            pass
-
-        print("Format: minimum,maximum (e.g. 120,200).")
+    return low, high
 
 
-def ask_date(question):
-    """Ask for a date formatted YYYY-MM-DD."""
-
-    while True:
-        answer = input(question).strip()
-
-        try:
-            if date.fromisoformat(answer).isoformat() == answer:
-                return answer
-
-        except ValueError:
-            pass
-
-        print("Format: YYYY-MM-DD (e.g. 2025-08-15).")
 
 
 # ----------------------------------------------------------
@@ -563,7 +529,7 @@ def getconfig(cfg_path):
     Open config file and read contents.
 
     Based on function athored by Derek Mueller
-    Edited by Stella McTaggart
+    Edited by Stella McTaggart and Malcolm Smith Robson
 
 
     Parameters
@@ -574,7 +540,8 @@ def getconfig(cfg_path):
     Returns
     -------
     config: tuple
-        directory, threshold, dem_name
+        directory, threshold, dem_name, planet_settings,
+        run_planet, run_hydro
 
     """
     cfg = os.path.expanduser(cfg_path)
@@ -589,116 +556,125 @@ def getconfig(cfg_path):
         # contestants = config.get("Names", "contestants")
         threshold = config.get("Hydro", "flow_accum_threshold")
         dem_name = config.get("Input", "dem_file")
+        
+        # API Variables
+        start = config.get("Planet", "start_date")
+        end = config.get("Planet", "end_date")
+        cloud = config.getfloat("Planet", "max_cloud_cover")
+        view = optional_number(config.get("Planet", "max_view_angle"))
+        sun_az = optional_azimuth(config.get("Planet", "sun_azimuth_range"))
+        sat_az = optional_azimuth(config.get("Planet", "satellite_azimuth_range"))
+        sun_elev = optional_number(config.get("Planet", "min_sun_elevation"))
+        quality = config.getboolean("Planet", "standard_quality_only")
+        min_cover = config.getfloat("Planet", "min_aoi_coverage")
+        limit = config.getint("Planet", "search_limit")
+        count = config.getint("Planet", "max_scenes")
+        bundle = config.get("Planet", "product_bundle")
+        output = config.get("Planet", "output_folder")
+        submit_order = config.getboolean("Planet", "submit_order")
 
-    except:
+        # Store Planet variables together in a dictionary so I dont have to pass all the arguements between functions
+
+        planet_settings = {
+            "start": start,
+            "end": end,
+            "cloud": cloud,
+            "view": view,
+            "sun_az": sun_az,
+            "sat_az": sat_az,
+            "sun_elev": sun_elev,
+            "quality": quality,
+            "min_cover": min_cover,
+            "limit": limit,
+            "count": count,
+            "bundle": bundle,
+            "output": output,
+            "submit_order": submit_order
+        }
+
+        # Choose which components to run
+        # we can delete this when we are done testing but I think it's useful to have
+        run_planet = config.getboolean("Run", "run_planet")
+        run_hydro = config.getboolean("Run", "run_hydro")
+
+    except Exception as error:
         print("Trouble reading config file, please check the file and path are valid\n")
+        print(error)
         sys.exit(1)
 
-    return (directory, threshold, dem_name)
+    return (
+        #stella
+        directory,
+        threshold,
+        dem_name,
+        # malcolm
+        planet_settings,
+        run_planet,
+        run_hydro)
 
 
-def main(aoi):
-
-    # geting parameters from config file
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "configfile", help="enter the full path and name of your config file"
-    )
-    args = parser.parse_args()
-    configfile = args.configfile
-
-    # must edit this section to include all parameters
-    directory, threshold, dem_name = getconfig(configfile)
-    threshold_int = int(threshold)
-
-    """Run Planet imagery search with user-selected filters."""
+# ===========================================================
+# Planetimaginator3000 function (used to be my main function)
+# ===========================================================
+def planet_imagery(aoi, planet_settings, directory):
+    """Run Planet imagery search using configuration inputs."""
 
     print("\n=== WheresMyWater: Planet Imagery Finder ===")
-    print("Press Enter to accept defaults or skip optional filters.\n")
 
     # API key
     api_key = getpass("Planet API key (hidden input): ").strip()
 
     if not api_key:
-        print("A Planet API key is required.")
-        return
+        raise ValueError("A Planet API key is required.")
 
     # Receive AOI from Charles's module
     aoi = normalize_aoi(aoi)
 
     print("AOI received and successfully processed.")
 
-    # ------------------------------------------------------
-    # User chooses all the imagery filters
-    # ------------------------------------------------------
+    # Receive imagery filters from the configuration file
 
-    print("\n--- Choose Planet imagery filters ---")
+    start = planet_settings["start"]
+    end = planet_settings["end"]
+    cloud = planet_settings["cloud"]
+    view = planet_settings["view"]
+    sun_az = planet_settings["sun_az"]
+    sat_az = planet_settings["sat_az"]
+    sun_elev = planet_settings["sun_elev"]
+    quality = planet_settings["quality"]
+    min_cover = planet_settings["min_cover"]
+    limit = planet_settings["limit"]
+    count = planet_settings["count"]
+    bundle = planet_settings["bundle"]
+    submit_order = planet_settings["submit_order"]
 
-    start = ask_date("Start date (YYYY-MM-DD, e.g. 2025-08-15): ")
-
-    end = ask_date("End date (YYYY-MM-DD, e.g. 2025-08-30): ")
-
-    while end < start:
-        print("End date must not be before start date.")
-        end = ask_date("End date (YYYY-MM-DD, e.g. 2025-08-30): ")
-
-    cloud = ask_number("Maximum cloud cover % (e.g. 5 means 5%) [10]: ", 10)
-
-    view = ask_number(
-        "Maximum view angle degrees (e.g. 15; Enter = no limit): ", None, 0, 90
-    )
-
-    sun_az = ask_azimuth("Sun azimuth min,max degrees (e.g. 120,200; Enter = skip): ")
-
-    sat_az = ask_azimuth(
-        "Satellite azimuth min,max degrees (e.g. 100,250; Enter = skip): "
-    )
-
-    sun_elev = ask_number(
-        "Minimum sun elevation degrees (e.g. 25; Enter = skip): ", None, -90, 90
-    )
-
-    quality = input("Standard-quality images only? (yes/no) [yes]: ").strip().lower()
-
-    while quality not in ("", "yes", "no", "y", "n"):
-        quality = input("Enter yes or no [yes]: ").strip().lower()
-
-    min_cover = ask_number("Minimum AOI covered by EACH scene % [0]: ", 0)
-
-    limit = int(
-        ask_number("Max search results (whole number, e.g. 100) [100]: ", 100, 1, 10000)
-    )
-
-    count = int(
-        ask_number("Max scenes to order (whole number, e.g. 10) [10]: ", 10, 1, 1000)
-    )
-
-    print("\nBundle options:")
-    print("1 = 4-band surface reflectance")
-    print("2 = 8-band surface reflectance")
-
-    bundle_choice = input("Choose 1 or 2 [1]: ").strip()
-
-    while bundle_choice not in ("", "1", "2"):
-        bundle_choice = input("Enter 1 or 2 [1]: ").strip()
-
-    if bundle_choice == "2":
-        bundle = "analytic_8b_sr_udm2"
-    else:
-        bundle = "analytic_sr_udm2"
-
-    output = input(
-        "Output folder (e.g. E:\\GIS\\planet_output) " "[planet_output]: "
-    ).strip()
-
-    if output == "":
-        output = Path.home() / "planet_output"
-
+    # Output directory
     output = (
-        Path(output.strip('"') if isinstance(output, str) else output)
-        .expanduser()
-        .resolve()
-    )
+        Path(directory) / planet_settings["output"]
+    ).expanduser().resolve()
+
+    # Validate configuration inputs
+
+    if date.fromisoformat(end) < date.fromisoformat(start):
+        raise ValueError("End date cannot be before start date.")
+
+    if not 0 <= cloud <= 100:
+        raise ValueError("Cloud cover must be between 0 and 100.")
+
+    if not 0 <= min_cover <= 100:
+        raise ValueError("AOI coverage must be between 0 and 100.")
+
+    if limit < 1 or count < 1:
+        raise ValueError("Scene limits must be positive.")
+
+    if view is not None and not 0 <= view <= 90:
+        raise ValueError("View angle must be between 0 and 90.")
+
+    if sun_elev is not None and not -90 <= sun_elev <= 90:
+        raise ValueError("Invalid sun elevation.")
+
+    if bundle not in ("analytic_sr_udm2", "analytic_8b_sr_udm2"):
+        raise ValueError("Invalid Planet product bundle.")
 
     print("Imagery will be saved to:", output)
 
@@ -716,7 +692,7 @@ def main(aoi):
             end_date=end,
             max_cloud_cover=cloud / 100,
             sun_azimuth_range=sun_az,
-            standard_quality_only=quality not in ("no", "n"),
+            standard_quality_only=quality,
             limit=limit,
             api_key=api_key,
             max_view_angle=view,
@@ -727,7 +703,7 @@ def main(aoi):
     except Exception as error:
         print("Search failed:", error)
         print("Check your API key, filters and Planet permissions.")
-        return
+        raise
 
     print("Scenes found:", len(scenes))
 
@@ -748,7 +724,6 @@ def main(aoi):
     ]
 
     # Select scenes with the lowest cloud cover first
-
     suitable.sort(key=lambda x: x["properties"].get("cloud_cover", 1))
 
     selected = suitable[:count]
@@ -777,23 +752,18 @@ def main(aoi):
     print(f"\nApproximate AOI footprint coverage: {coverage:.1%}")
     print("Footprint coverage does not mean cloud-free coverage.")
 
-    # ------------------------------------------------------
     # Preview your order
-    # ------------------------------------------------------
-
     order_composite(aoi, selected, output, bundle, dry_run=True, api_key=api_key)
 
     # ------------------------------------------------------
     # Double check before downloading
     # ------------------------------------------------------
 
+    if not submit_order:
+        print("Preview only. No order submitted.")
+        return []
+
     print("\nReal Planet orders may use quota or incur charges.")
-
-    confirm = input("Type ORDER to download; Enter to stop: ").strip()
-
-    if confirm != "ORDER":
-        print("Stopped. No order submitted.")
-        return
 
     try:
         files = order_composite(
@@ -803,20 +773,123 @@ def main(aoi):
         print("Downloaded:", files)
         return files
 
-    # PUT BACK WHEN YOU OUTPUT THE FINAL PRODUCT DUDE!!!
-    #    except Exception as error:
-    #        print("Order/download failed:", error)
-    #        print("Check your Planet account before retrying.")
+    
+            
 
     except Exception as error:
         print("Order/download failed:", error)
+        print("Check your Planet account before retrying.")
         raise
 
-    """
-    functions necessary for hydrological processing
-    """
-    proc_dem(dem_name, directory)
-    stream_gen(directory, f"{dem_name}_proj.tif", threshold=threshold_int)
+# ==========================================================
+# Main Program - Combined Group Components
+# ==========================================================
+
+def main(aoi):
+    """Run the combined WheresMyWater tool."""
+
+    # Getting parameters from config file
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "configfile",
+        nargs="?",
+        default=str(
+            Path(__file__).resolve().parent / "config_test.cfg"
+        ),
+        help="Enter the full path and name of your config file"
+    )
+
+    args = parser.parse_args()
+    configfile = args.configfile
+
+    # Get all variables from config file
+
+    (
+        directory,
+        threshold,
+        dem_name,
+        planet_settings,
+        run_planet,
+        run_hydro
+    ) = getconfig(configfile)
+
+    # Prepare working directory
+
+    directory = str(
+        (
+            Path(configfile).resolve().parent /
+            Path(directory).expanduser()
+        ).resolve()
+    )
+
+    threshold_int = int(threshold)
+
+    print("\n=== WheresMyWater ===")
+    print("Working directory:", directory)
+
+    # Store outputs for other group members
+
+    imagery_files = []
+    hydro_outputs = {}
+
+    # ------------------------------------------------------
+    # Stella's hydrological processing component
+    # ------------------------------------------------------
+    # put this before my stuff so that if it fails, it does not consume planet quota
+    if run_hydro:
+        print("\nStarting hydrological processing...")
+
+        dem_path = Path(directory) / f"{dem_name}.tif"
+        if not dem_path.is_file():
+            raise FileNotFoundError(dem_path)
+
+        original_directory = os.getcwd()
+
+        try:
+            proc_dem(dem_name, directory)
+            stream_gen(directory,f"{dem_name}_proj.tif",threshold=threshold_int)
+        finally:
+            os.chdir(original_directory)
+
+        # Store hydrological output paths
+
+        hydro_outputs = {
+            "flow_accumulation": str(Path(directory) / "flow_accum.tif"),
+            "stream_raster": str(Path(directory) / "stream_raster.tif"),
+            "stream_vector": str(Path(directory) / "streams.gpkg")
+        }
+
+        for file in hydro_outputs.values():
+            if not Path(file).is_file():
+                raise FileNotFoundError(file)
+
+        print("Hydrological processing completed.")
+
+    # ------------------------------------------------------
+    # Malcolm's Planet imagery component
+    # ------------------------------------------------------
+
+    if run_planet:
+
+        print("\nStarting Planet imagery component...")
+        imagery_files = planet_imagery(aoi, planet_settings, directory) or []
+        print("Planet imagery component finished.")
+
+    # ------------------------------------------------------
+    # Combined outputs
+    # ------------------------------------------------------
+
+    results = {
+        "imagery_files": imagery_files,
+        "hydrology": hydro_outputs
+    }
+
+    print("\n=== WheresMyWater Finished ===")
+    print("Results:", results)
+
+    return results
 
 
 # ----------------------------------------------------------
@@ -824,4 +897,4 @@ def main(aoi):
 # ----------------------------------------------------------
 
 if __name__ == "__main__":
-    main(aoi)
+    results = main(aoi)
