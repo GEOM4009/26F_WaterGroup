@@ -37,10 +37,11 @@ import geopandas as gpd
 from shapely.geometry import shape, mapping, box
 from shapely.ops import unary_union
 
-#import whitebox_workflows as wbw
-#from osgeo import gdal
+# import whitebox_workflows as wbw
+# from osgeo import gdal
 import os
-#import whitebox
+
+# import whitebox
 import sys
 from configparser import RawConfigParser
 import argparse
@@ -346,6 +347,7 @@ def order_composite(
 # Optional Config Inputs
 # ----------------------------------------------------------
 
+
 def optional_number(value):
     """Convert optional config inputs into numbers."""
 
@@ -369,8 +371,6 @@ def optional_azimuth(value):
     return low, high
 
 
-
-
 # ----------------------------------------------------------
 # Main Program - Actual interactable tool
 # ----------------------------------------------------------
@@ -384,6 +384,9 @@ Hydrological processing
 def proc_dem(dem_name, wkdir):
     """
     Preprocesses the DEM so it can be read by Whitebox Workflows.
+
+    Specifically it changes the Predictor of the raster and reprojects it to
+    EPSG: 3578
 
     Parameters
     ----------
@@ -450,10 +453,9 @@ def stream_gen(wkdir, dem_file, threshold):
     wbt = whitebox.WhiteboxTools()
 
     # wbt requires a working dir to put the outputs
-    # later an input code should be put at the top of the script so it is not hardcoded
     wbt.set_working_dir(wkdir)
 
-    # reading in raster to environment
+    # reading in DEM raster to environment
     dem = wbe.read_raster(dem_file)
 
     # specifying no data value
@@ -513,8 +515,6 @@ def stream_gen(wkdir, dem_file, threshold):
     wbe.streams.network_extraction.raster_streams_to_vector(
         streams=strahler_streams, d8_pntr=d8_pntr, output="streams.gpkg"
     )
-    # the client wants the flow accumulation raster, streams raster, and streams vector
-    # layers
 
 
 """
@@ -550,13 +550,14 @@ def getconfig(cfg_path):
     try:
         config.read(cfg)  # read file
         # now get the variables stored in the config file
-        # there are 3 categories - names, logging, and settings [EDIT]
+        # there are 5 categories - Input, Dir, Hydro, Planet, and Run
 
+        # variables necessary for hydro sections
         directory = config.get("Dir", "directory")
-        # contestants = config.get("Names", "contestants")
         threshold = config.get("Hydro", "flow_accum_threshold")
+        # this should not be necessary once Samuel's code is added
         dem_name = config.get("Input", "dem_file")
-        
+
         # API Variables
         start = config.get("Planet", "start_date")
         end = config.get("Planet", "end_date")
@@ -589,7 +590,7 @@ def getconfig(cfg_path):
             "count": count,
             "bundle": bundle,
             "output": output,
-            "submit_order": submit_order
+            "submit_order": submit_order,
         }
 
         # Choose which components to run
@@ -603,14 +604,15 @@ def getconfig(cfg_path):
         sys.exit(1)
 
     return (
-        #stella
+        # stella
         directory,
         threshold,
         dem_name,
         # malcolm
         planet_settings,
         run_planet,
-        run_hydro)
+        run_hydro,
+    )
 
 
 # ===========================================================
@@ -649,9 +651,7 @@ def planet_imagery(aoi, planet_settings, directory):
     submit_order = planet_settings["submit_order"]
 
     # Output directory
-    output = (
-        Path(directory) / planet_settings["output"]
-    ).expanduser().resolve()
+    output = (Path(directory) / planet_settings["output"]).expanduser().resolve()
 
     # Validate configuration inputs
 
@@ -773,17 +773,16 @@ def planet_imagery(aoi, planet_settings, directory):
         print("Downloaded:", files)
         return files
 
-    
-            
-
     except Exception as error:
         print("Order/download failed:", error)
         print("Check your Planet account before retrying.")
         raise
 
+
 # ==========================================================
 # Main Program - Combined Group Components
 # ==========================================================
+
 
 def main(aoi):
     """Run the combined WheresMyWater tool."""
@@ -795,10 +794,8 @@ def main(aoi):
     parser.add_argument(
         "configfile",
         nargs="?",
-        default=str(
-            Path(__file__).resolve().parent / "config_test.cfg"
-        ),
-        help="Enter the full path and name of your config file"
+        default=str(Path(__file__).resolve().parent / "config_test.cfg"),
+        help="Enter the full path and name of your config file",
     )
 
     args = parser.parse_args()
@@ -806,22 +803,14 @@ def main(aoi):
 
     # Get all variables from config file
 
-    (
-        directory,
-        threshold,
-        dem_name,
-        planet_settings,
-        run_planet,
-        run_hydro
-    ) = getconfig(configfile)
+    directory, threshold, dem_name, planet_settings, run_planet, run_hydro = getconfig(
+        configfile
+    )
 
     # Prepare working directory
 
     directory = str(
-        (
-            Path(configfile).resolve().parent /
-            Path(directory).expanduser()
-        ).resolve()
+        (Path(configfile).resolve().parent / Path(directory).expanduser()).resolve()
     )
 
     threshold_int = int(threshold)
@@ -849,7 +838,7 @@ def main(aoi):
 
         try:
             proc_dem(dem_name, directory)
-            stream_gen(directory,f"{dem_name}_proj.tif",threshold=threshold_int)
+            stream_gen(directory, f"{dem_name}_proj.tif", threshold=threshold_int)
         finally:
             os.chdir(original_directory)
 
@@ -858,7 +847,7 @@ def main(aoi):
         hydro_outputs = {
             "flow_accumulation": str(Path(directory) / "flow_accum.tif"),
             "stream_raster": str(Path(directory) / "stream_raster.tif"),
-            "stream_vector": str(Path(directory) / "streams.gpkg")
+            "stream_vector": str(Path(directory) / "streams.gpkg"),
         }
 
         for file in hydro_outputs.values():
@@ -881,10 +870,7 @@ def main(aoi):
     # Combined outputs
     # ------------------------------------------------------
 
-    results = {
-        "imagery_files": imagery_files,
-        "hydrology": hydro_outputs
-    }
+    results = {"imagery_files": imagery_files, "hydrology": hydro_outputs}
 
     print("\n=== WheresMyWater Finished ===")
     print("Results:", results)
