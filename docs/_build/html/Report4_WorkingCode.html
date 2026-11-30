@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="./">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Report4_WorkingCode module &#8212; WheresMyWater 1.0 documentation</title>
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
+    <script src="_static/documentation_options.js?v=f2a433a1"></script>
+    <script src="_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="prev" title="scripts" href="modules.html" />
+   
+  <link rel="stylesheet" href="_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="module-Report4_WorkingCode">
+<span id="report4-workingcode-module"></span><h1>Report4_WorkingCode module<a class="headerlink" href="#module-Report4_WorkingCode" title="Link to this heading">¶</a></h1>
+<p>Report4_WorkingCode.py</p>
+<p>WhereIsMyWater</p>
+<p>Takes AOI in the Yukon, mosaics provided DEMs in AOI, downloads Planet imagery,
+orthorectifies imagery, generates synthetic stream network, downloads outputs</p>
+<p>When run at the command line the config file must be pointed to as a required input</p>
+<p>Created on Fri Nov 27 13:17:52 2026</p>
+<p>&#64;authors: Malcolm Smith Robson, Stella McTaggart, Charles Pianosi, Samuel Galazka</p>
+<p>Version 2</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.AOI_query_time">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">AOI_query_time</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">crs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'EPSG:3579'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#AOI_query_time"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.AOI_query_time" title="Link to this definition">¶</a></dt>
+<dd><p>Prompts the user to define minimum and maximum x and y coordinates to
+define the bounding box. These coordinates will be used to create the 
+AOI shapefile.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>crs</strong><span class="classifier">str, optional</span></dt><dd><p>Coordinate reference system used for the AOI bounding
+coordinates. Defaults to “EPSG:3578”.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>geopandas.GeoDataFrame</dt><dd><p>GeoDataFrame containing the desired AOI as a polygon.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>ValueError</dt><dd><p>If the entered coordinates cannot be converted to
+numerical values or if the bounding coordinates are invalid.</p>
+</dd>
+<dt>Prompt the user to select their AOI bounding-box coordinates.</dt><dd></dd>
+<dt>Author: Charles</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.aoi_selector">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">aoi_selector</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">xmin</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ymin</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">xmax</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ymax</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">crs</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'EPSG:3578'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#aoi_selector"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.aoi_selector" title="Link to this definition">¶</a></dt>
+<dd><p>SUMMARY.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>xmin</strong><span class="classifier">Int or float</span></dt><dd><p>The minimum x-coordinate of the bounding box</p>
+</dd>
+<dt><strong>ymin</strong><span class="classifier">Int or float</span></dt><dd><p>The minimum y-coordinate of the bounding box</p>
+</dd>
+<dt><strong>xmax</strong><span class="classifier">Int or float</span></dt><dd><p>The maximum x-coordinate of the bounding box</p>
+</dd>
+<dt><strong>ymax</strong><span class="classifier">Int or float</span></dt><dd><p>The maximum y-coordinate of the bounding box</p>
+</dd>
+<dt><strong>crs</strong><span class="classifier">String, optional</span></dt><dd><p>The projection desired. The default is “EPSG:3579”.</p>
+</dd>
+<dt><strong>Author: Charles</strong></dt><dd></dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>A defined bounding box</dt><dd></dd>
+<dt>Author: Charles</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.check_aoi_coverage">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">check_aoi_coverage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">aoi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scenes</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#check_aoi_coverage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.check_aoi_coverage" title="Link to this definition">¶</a></dt>
+<dd><p>Calculate approximate AOI footprint coverage.</p>
+<p>This is not the percentage of cloud-free imagery.</p>
+<p>Author: Malcolm</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.clip_image">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">clip_image</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aoi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_folder</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#clip_image"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.clip_image" title="Link to this definition">¶</a></dt>
+<dd><p>Clips downloaded image to the AOI</p>
+<p>Author: Samuel</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>file</strong><span class="classifier">The DEM File.</span></dt><dd></dd>
+<dt><strong>aoi</strong><span class="classifier">The aoi based on a bounding box or geometry.</span></dt><dd></dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>out_image: The clipped output image</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.find_watershed_files">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">find_watershed_files</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">directory</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#find_watershed_files"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.find_watershed_files" title="Link to this definition">¶</a></dt>
+<dd><p>Identify and retrieve GeoPackage files from a specified directory.</p>
+<p>Searches the input directory for “.gpkg” files
+and creates a dictionary containing watershed names and
+their corresponding file paths.</p>
+<p>Author: Charles</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>directory</strong><span class="classifier">str</span></dt><dd></dd>
+<dt><strong>Path to the directory containing watershed GeoPackage files.</strong></dt><dd></dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>Dictionary where keys are watershed names,</dt><dd></dd>
+<dt>and values are their corresponding file paths.</dt><dd></dd>
+<dt>Author: Charles</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.getconfig">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">getconfig</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cfg_path</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#getconfig"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.getconfig" title="Link to this definition">¶</a></dt>
+<dd><p>Open config file and read contents.</p>
+<p>Based on function athored by Derek Mueller
+Edited by Stella McTaggart, Malcolm Smith Robson, and Charles Pianosi</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>cfg_path</strong><span class="classifier">str</span></dt><dd><p>path to config file</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>config: tuple</dt><dd><p>directory, threshold, dem_name, planet_settings,
+run_planet, run_hydro</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.main">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">main</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#main"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.main" title="Link to this definition">¶</a></dt>
+<dd><p>Run the combined WheresMyWater tool.</p>
+<p>Authors: Malcolm, Stella, Samuel, Charles</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.mosaic">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">mosaic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_folder</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#mosaic"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.mosaic" title="Link to this definition">¶</a></dt>
+<dd><dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>filepath</strong><span class="classifier">The fileparth of the DEMs.</span></dt><dd></dd>
+<dt><strong>output_folder: The output folder of the mosaicked DEM</strong></dt><dd></dd>
+<dt><strong>Note that you should ensure all the files in the filepath are DEMs.</strong></dt><dd></dd>
+<dt><strong>Author: Samuel</strong></dt><dd></dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>ouput_path: the output filepath.</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.normalize_aoi">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">normalize_aoi</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">aoi</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#normalize_aoi"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.normalize_aoi" title="Link to this definition">¶</a></dt>
+<dd><p>Convert Charles’s GeoDataFrame into a GeoJSON polygon.</p>
+<p>Also accepts a GeoJSON file or an existing polygon.
+Planet requires coordinates in EPSG:4326.</p>
+<p>Author: Malcolm</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.optional_azimuth">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">optional_azimuth</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#optional_azimuth"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.optional_azimuth" title="Link to this definition">¶</a></dt>
+<dd><p>Convert an azimuth input into a range.</p>
+<p>Author: Malcolm</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.optional_number">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">optional_number</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#optional_number"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.optional_number" title="Link to this definition">¶</a></dt>
+<dd><p>Convert optional config inputs into numbers.</p>
+<p>Author: Malcolm</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.order_composite">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">order_composite</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">aoi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scenes</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">out_dir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">product_bundle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'analytic_sr_udm2'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dry_run</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#order_composite"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.order_composite" title="Link to this definition">¶</a></dt>
+<dd><p>Preview or download a clipped Planet mosaic.</p>
+<p>Author: Malcolm</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.orthoimage">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">orthoimage</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dem_file</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_image</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_image</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#orthoimage"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.orthoimage" title="Link to this definition">¶</a></dt>
+<dd><p>Orthorectifies clipped image using mosaiced DEM</p>
+<p>Author: Samuel</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>dem_file</strong><span class="classifier">The input DEM file.</span></dt><dd></dd>
+<dt><strong>input_image</strong><span class="classifier">The input image file.</span></dt><dd></dd>
+<dt><strong>output_image</strong><span class="classifier">The output image with DEM data.</span></dt><dd></dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>output_image: The output image basecd on the dem file and the input image.</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.output_downloader">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">output_downloader</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">output_directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selected_watersheds</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hydrology_outputs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">imagery_files</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#output_downloader"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.output_downloader" title="Link to this definition">¶</a></dt>
+<dd><p>Organize and copy all generated files into a final
+output directory.</p>
+<p>This function collects the outputs produced throughout the code.
+Files are copied into separate subdirectories so that they are 
+automatically organized into a partitioned data structure!</p>
+<p>Author: Charles</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>output_directory</strong><span class="classifier">str or pathlib.Path</span></dt><dd><p>Path to the main directory where all final project output files
+will be stored.</p>
+</dd>
+<dt><strong>selected_watersheds</strong><span class="classifier">list</span></dt><dd><p>List of file paths to the GeoPackage files containing
+those watershed features selected through AOI intersection.</p>
+</dd>
+<dt><strong>hydrology_outputs</strong><span class="classifier">dict</span></dt><dd><p>Dictionary containing the names and file paths of the
+hydrological analysis outputs, including raster and
+vector datasets.</p>
+</dd>
+<dt><strong>imagery_files</strong><span class="classifier">list</span></dt><dd><p>List of file paths to the Planet imagery files downloaded
+through Planet API.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>dict</dt><dd><p>Dictionary containing the file paths of the copied outputs,
+organized into three categories:</p>
+<ul class="simple">
+<li><p>watersheds : a list of all the saved watershed file paths.</p></li>
+<li><p>hydrology : a dictionary of the saved hydrological file paths.</p></li>
+<li><p>imagery : a list of the saved Planet imagery file paths.</p></li>
+</ul>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>FileNotFoundError</dt><dd><p>If one of the hydrological rasters or vectors is nonexistent.</p>
+</dd>
+<dt>Author: Charles</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.planet_imagery">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">planet_imagery</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">aoi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">planet_settings</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">directory</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#planet_imagery"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.planet_imagery" title="Link to this definition">¶</a></dt>
+<dd><p>Run Planet imagery search using configuration inputs.</p>
+<p>Author: Malcolm</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.proc_dem">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">proc_dem</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dem_name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wkdir</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#proc_dem"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.proc_dem" title="Link to this definition">¶</a></dt>
+<dd><p>Preprocesses the DEM so it can be read by Whitebox Workflows.</p>
+<p>Specifically it changes the Predictor of the raster and reprojects it to
+EPSG: 3578</p>
+<p>Author: Stella</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>dem_name</strong><span class="classifier">str</span></dt><dd><p>name of the DEM file not including the .tif ending.</p>
+</dd>
+<dt><strong>wkdir</strong><span class="classifier">str</span></dt><dd><p>Absolute path of the directory where the data being used is held.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>None</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.search_scenes">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">search_scenes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">aoi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">start_date</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">end_date</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_cloud_cover</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sun_azimuth_range</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">standard_quality_only</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">api_key</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_view_angle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">satellite_azimuth_range</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_sun_elevation</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#search_scenes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.search_scenes" title="Link to this definition">¶</a></dt>
+<dd><p>Search for PlanetScope scenes.</p>
+<p>Cloud cover must be a fraction:
+0.05 = 5 percent.</p>
+<p>Author: Malcolm</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.select_watersheds">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">select_watersheds</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">aoi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">input_directory</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">output_directory</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#select_watersheds"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.select_watersheds" title="Link to this definition">¶</a></dt>
+<dd><p>Select and save all the watershed features which intersect the AOI.</p>
+<p>Calls on the other functions to select intersecting watersheds and save 
+them into an output directory.</p>
+<p>Author: Charles</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>aoi</strong><span class="classifier">geopandas.GeoDataFrame</span></dt><dd><p>GeoDataFrame containing the user-defined area of interest.</p>
+</dd>
+<dt><strong>input_directory</strong><span class="classifier">str</span></dt><dd><p>Path to the directory containing the input watershed
+GeoPackages</p>
+</dd>
+<dt><strong>output_directory</strong><span class="classifier">str</span></dt><dd><p>Path to the directory where the selected watershed
+GeoPackage files will be saved.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>list</dt><dd><p>A list of file paths to the saved GeoPackage files
+containing watershed features that intersect the AOI.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>FileNotFoundError</dt><dd><p>If the input directory does not exist, or contains zero
+GeoPackage files.</p>
+</dd>
+<dt>ValueError</dt><dd><p>If a watershed is not projected</p>
+</dd>
+<dt>Author: Charles</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.shedfinder">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">shedfinder</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">aoi</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">watersheds</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#shedfinder"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.shedfinder" title="Link to this definition">¶</a></dt>
+<dd><p>Finds watersheds that intersect the chosen AOI</p>
+<p>Function reads and transforms the gpkg files and then selects watersheds
+that intersect with the AOI.</p>
+<p>Author: Charles</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>aoi</strong><span class="classifier">geopandas.GeoDataFrame</span></dt><dd></dd>
+<dt><strong>GeoDataFrame containing the user-defined AOI.</strong></dt><dd></dd>
+<dt><strong>watersheds</strong><span class="classifier">dict</span></dt><dd></dd>
+<dt><strong>Dictionary containing watershed names as keys and their</strong></dt><dd></dd>
+<dt><strong>corresponding GeoPackage file paths as values.</strong></dt><dd></dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>intersections</dt><dd></dd>
+<dt>Dictionary containing the selected watershed features.</dt><dd></dd>
+<dt>Keys represent watershed names, and values are GeoDataFrames</dt><dd></dd>
+<dt>containing the intersecting features.</dt><dd></dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>ValueError</dt><dd></dd>
+<dt>If the AOI or watershed gpkg file is not projected</dt><dd></dd>
+<dt>Author: Charles</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.stream_gen">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">stream_gen</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">wkdir</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dem_file</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#stream_gen"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.stream_gen" title="Link to this definition">¶</a></dt>
+<dd><p>Processes preprocessed DEM to create stream network and other intermediate outputs.
+Outputs are saved to wkdir</p>
+<dl class="simple">
+<dt>Code inspired by whitebox workflow documentation:</dt><dd><p><a class="reference external" href="https://www.whiteboxgeo.com/manuals/api/python/spatial-hydrology.html">https://www.whiteboxgeo.com/manuals/api/python/spatial-hydrology.html</a></p>
+</dd>
+</dl>
+<p>Author: Stella</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>dem_file</strong><span class="classifier">str</span></dt><dd><p>Name of the preprocessed DEM file, not including the .tif ending</p>
+</dd>
+<dt><strong>threshold</strong><span class="classifier">int or float</span></dt><dd><p>Flow accumulation threshold in number of cells.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>None</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="Report4_WorkingCode.watershedfiler">
+<span class="sig-prename descclassname"><span class="pre">Report4_WorkingCode.</span></span><span class="sig-name descname"><span class="pre">watershedfiler</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">intersections</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">desired_output_directory</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/Report4_WorkingCode.html#watershedfiler"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#Report4_WorkingCode.watershedfiler" title="Link to this definition">¶</a></dt>
+<dd><p>Finds watersheds that intersect the chosen AOI</p>
+<p>Function reads and transforms the gpkg files and then selects watersheds
+that intersect with the AOI.</p>
+<p>Author: Charles</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>aoi</strong><span class="classifier">geopandas.GeoDataFrame</span></dt><dd></dd>
+<dt><strong>GeoDataFrame containing the user-defined AOI.</strong></dt><dd></dd>
+<dt><strong>watersheds</strong><span class="classifier">dict</span></dt><dd></dd>
+<dt><strong>Dictionary containing watershed names as keys and their</strong></dt><dd></dd>
+<dt><strong>corresponding GeoPackage file paths as values.</strong></dt><dd></dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>intersections</dt><dd></dd>
+<dt>Dictionary containing the selected watershed features.</dt><dd></dd>
+<dt>Keys represent watershed names, and values are GeoDataFrames</dt><dd></dd>
+<dt>containing the intersecting features.</dt><dd></dd>
+</dl>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt>ValueError</dt><dd></dd>
+<dt>If the AOI or watershed gpkg file is not projected</dt><dd></dd>
+<dt>Author: Charles</dt><dd></dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="index.html">WheresMyWater</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="modules.html">scripts</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Report4_WorkingCode module</a></li>
+</ul>
+</li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="index.html">Documentation overview</a><ul>
+  <li><a href="modules.html">scripts</a><ul>
+      <li>Previous: <a href="modules.html" title="previous chapter">scripts</a></li>
+  </ul></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2026, Stella McTaggart, Malcolm Smith Robson, Samuel Galazka, Charles Pianosi.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.1.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="_sources/Report4_WorkingCode.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
