@@ -898,7 +898,7 @@ def getconfig(cfg_path):
         directory = config.get("Dir", "directory")
         threshold = config.get("Hydro", "flow_accum_threshold")
         # this should not be necessary once Samuel's code is added
-        dem_name = config.get("Input", "dem_file")
+        dem_name = config.get("Input", "dem_file", Fallback="") # fallback allows the user to use a dir containing the dems instesd of just the dem
         dem_tiles_directory = config.get("Input", "dem_tiles_directory", fallback="")
 
         # AOI settings
@@ -1204,9 +1204,10 @@ def main():
 
     # Prepare working directory
 
-    directory = str(
-        (Path(configfile).resolve().parent / Path(directory).expanduser()).resolve()
-    )
+    directory = (
+    Path(configfile).resolve().parent / Path(directory).expanduser()
+    ).resolve()
+
     directory.mkdir(parents=True, exist_ok=True)
 
     run_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
@@ -1305,9 +1306,9 @@ def main():
     if run_hydro:
         print("\nStarting hydrological processing...")
 
-        dem_path = Path(directory) / f"{dem_name}.tif"
-        if not dem_path.is_file():
-            raise FileNotFoundError(dem_path)
+        dem_path = Path(clipped_dem)
+        dem_name = dem_path.stem
+        hydro_directory = str(dem_path.parent)
 
         original_directory = os.getcwd()
 
@@ -1347,7 +1348,7 @@ def main():
 
     results = {"imagery_files": imagery_files, "hydrology": hydro_outputs}
 
-    final_directory = Path(directory) / "Final_Outputs"
+    final_directory = Path(directory) / "Final_Outputs" / run_id
 
     final_outputs = output_downloader(
         final_directory, selected_watersheds, hydro_outputs, imagery_files
@@ -1356,7 +1357,7 @@ def main():
     print("\n=== WheresMyWater Finished ===")
     print("Results:", results)
 
-    return results
+    return final_outputs
 
 
 # ----------------------------------------------------------
