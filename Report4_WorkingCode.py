@@ -11,9 +11,9 @@ When run at the command line the config file must be pointed to as a required in
 
 Created on Fri Nov 27 13:17:52 2026
 
-@authors: malcolmsmithrobson, Stella McTaggart, Charles Pianosi, Samuel Galazka
+@authors: Malcolm Smith Robson, Stella McTaggart, Charles Pianosi, Samuel Galazka
 
-Version 1
+Version 2
 """
 
 """
@@ -183,7 +183,7 @@ def mosaic(filepath, output_folder):
             src = rio.open(file)
             src_files_to_mosaic.append(src)
             
-        mosaic, output = merge(src_files_to_mosaic)
+        mosaic, output = merge(src_files_to_mosaic, nodata=-32767)
     
         out_meta = src_files_to_mosaic[0].meta.copy()
         out_meta.update({
@@ -222,8 +222,10 @@ def clip_image(file, aoi, output_folder):
     out_image: The clipped output image
 
     ''' 
-    
-    boundary = gpd.read_file(aoi)
+    if isinstance(aoi, gpd.GeoDataFrame):
+        boundary = aoi.copy()
+    else:
+        boundary = gpd.read_file(aoi)
     
     if boundary.empty:
         raise ValueError("The AOI contains no geometries.")
@@ -232,7 +234,7 @@ def clip_image(file, aoi, output_folder):
         if boundary.crs != src.crs:
             boundary = boundary.to_crs(src.crs)
     
-        out_image, out_transform = mask(src, boundary.geometry, crop=True)
+        out_image, out_transform = mask(src, boundary.geometry, crop=True, nodata=-32767)
         out_meta = src.meta.copy()
 
     out_meta.update({"driver": "GTiff","height": out_image.shape[1],"width": out_image.shape[2],"transform": out_transform, "nodata": -32767})
@@ -241,7 +243,7 @@ def clip_image(file, aoi, output_folder):
     
     output_path = os.path.join(output_folder, "clipped_dem.tif")
     
-    with rio.open("clipped_dem.tif", "w", **out_meta) as dest:
+    with rio.open(output_path, "w", **out_meta) as dest:
         dest.write(out_image)
         
     print(f"File saved to: {output_path}")
@@ -604,6 +606,7 @@ def stream_gen(wkdir, dem_file, threshold):
 
     # creating whitebox environment
     wbe = wbw.WbEnvironment()
+    wbe.working_directory = wkdir
 
     # creating whitebox toolbox env so I can use the olympic smoothing tool
     wbt = whitebox.WhiteboxTools()
@@ -896,6 +899,7 @@ def getconfig(cfg_path):
         threshold = config.get("Hydro", "flow_accum_threshold")
         # this should not be necessary once Samuel's code is added
         dem_name = config.get("Input", "dem_file")
+        dem_tiles_directory = config.get("Input", "dem_tiles_directory", fallback="")
 
         # AOI settings
         aoi_definition = {
@@ -972,6 +976,8 @@ def getconfig(cfg_path):
         # Charlie
         aoi_definition,
         watershed_files,
+        # Samuel
+        dem_tiles_directory,
     )
 
 
@@ -1192,7 +1198,8 @@ def main():
         run_planet,
         run_hydro,
         aoi_definition,
-        watershed_files,
+        watershed_files, 
+        dem_tiles_directory,
     ) = getconfig(configfile)
 
     # Prepare working directory
@@ -1200,6 +1207,15 @@ def main():
     directory = str(
         (Path(configfile).resolve().parent / Path(directory).expanduser()).resolve()
     )
+    directory.mkdir(parents=True, exist_ok=True)
+
+    run_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+
+    print("\n=== WheresMyWater ===")
+    print("Working directory:", directory)
+    # -------------------------------------------------------
+    # Charles' AOI selection
+    # -------------------------------------------------------
 
     aoi = aoi_selector(
         aoi_definition["xmin"],
@@ -1210,9 +1226,22 @@ def main():
     )
 
     # Find watersheds intersecting the AOI
+    watershed_input = (
+        directory / watershed_files["input_directory"]
+    ).resolve()
+
+    watershed_output = (
+        directory / watershed_files["output_directory"] / run_id
+    ).resolve()
+
     selected_watersheds = select_watersheds(
-        aoi, watershed_files["input_directory"], watershed_files["output_directory"]
+        aoi,
+        watershed_input,
+        watershed_output
     )
+
+    if not selected_watersheds:
+        raise ValueError("No watersheds intersect the AOI.")
 
     print("Selected watersheds:", selected_watersheds)
 
@@ -1225,11 +1254,54 @@ def main():
 
     imagery_files = []
     hydro_outputs = {}
+    
+    # ------------------------------------------------------
+    # Samuel's DEM component
+    # ------------------------------------------------------
+
+    if run_hydro:
+
+        print("\nStarting DEM preparation...")
+
+        dem_output = directory / "hydrology_work" / run_id
+        dem_output.mkdir(parents=True, exist_ok=True)
+
+        # Mosaic DEM tiles if a tile directory is supplied
+        if dem_tiles_directory:
+
+            dem_input = directory / dem_tiles_directory
+
+            merged_dem = mosaic(
+                str(dem_input),
+                str(dem_output)
+            )
+
+        # Otherwise use an existing DEM
+        else:
+
+            if not dem_name:
+                raise ValueError("No DEM input specified.")
+
+            merged_dem = directory / dem_name
+
+            if not merged_dem.suffix:
+                merged_dem = merged_dem.with_suffix(".tif")
+
+        if not Path(merged_dem).is_file():
+            raise FileNotFoundError(merged_dem)
+
+        # Clip the DEM using Charles's AOI
+        clipped_dem = clip_image(
+            str(merged_dem),
+            aoi,
+            str(dem_output)
+        )
+
+        print("DEM preparation completed.")
 
     # ------------------------------------------------------
     # Stella's hydrological processing component
     # ------------------------------------------------------
-    # put this before my stuff so that if it fails, it does not consume planet quota
     if run_hydro:
         print("\nStarting hydrological processing...")
 
@@ -1268,34 +1340,6 @@ def main():
         print("\nStarting Planet imagery component...")
         imagery_files = planet_imagery(aoi, planet_settings, directory) or []
         print("Planet imagery component finished.")
-
-    #-------------------------------------------------------
-    #Samuel's DEM component
-    #-------------------------------------------------------
-
-    os.makedirs(output_folder, exist_ok=True)
-    
-
-    merged_dem = mosaic(dem_folder, output_folder)
-    
-    watersheds = glob.glob(os.path.join(polygon_folder, "*.gpkg"))
-    
-    if not watersheds:
-        raise FileNotFoundError("No watershed files found.")
-
-    aoi = watersheds[0]
-    
-    print("Selected watershed:", aoi)
-
-    clipped_dem = clip_image(merged_dem, aoi, output_folder)
-
-    ortho_output = os.path.join(output_folder, "orthorectified.tif")
-    
-    orthoimage(
-        clipped_dem,
-        input_image,
-        ortho_output
-    )
 
     # ------------------------------------------------------
     # Combined outputs
