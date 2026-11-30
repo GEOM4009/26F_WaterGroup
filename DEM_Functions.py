@@ -13,6 +13,17 @@ import glob
 from osgeo import gdal
 
 
+import os
+import rasterio as rio
+from rasterio.merge import merge
+from rasterio.mask import mask
+import glob
+from osgeo import gdal
+import geopandas as gpd
+
+filepath = "C:/Users/samga/GEOM4009/Water/DEM Tiles"
+output_folder = "C:/Users/samga/GEOM4009/Water/Outputs"
+
 def mosaic(filepath):
     '''
     
@@ -28,33 +39,39 @@ def mosaic(filepath):
 
     '''
     dems = glob.glob("C:/Users/samga/GEOM4009/Water/DEM Tiles/*.tif")
+    
+    if not dems:
+        raise FileNotFoundError("No DEM files found.")
+    
+    try:
+        src_files_to_mosaic = []
+        for file in dems:
+            src = rio.open(file)
+            src_files_to_mosaic.append(src)
+            
+        mosaic, output = merge(src_files_to_mosaic)
+    
+        out_meta = src_files_to_mosaic[0].meta.copy()
+        out_meta.update({
+            "height": mosaic.shape[1],
+            "width": mosaic.shape[2],
+            "transform": output,
+            "nodata": -32767
+        })
 
-
-    src_files_to_mosaic = []
-    for file in dems:
-        src = rio.open(file)
-        src_files_to_mosaic.append(src)
+    
+        output_path = os.path.join(
+        "C:/Users/samga/GEOM4009/Water",
+        "merged_dem.tif"
+    )
+        with rio.open(output_path, "w", **out_meta) as dest:
+            dest.write(mosaic)
+    finally:
+        for src in src_files_to_mosaic:
+            src.close()
         
-    mosaic, output = merge(src_files_to_mosaic)
-
-    out_meta = src_files_to_mosaic[0].meta.copy()
-    out_meta.update({
-        "height": mosaic.shape[1],
-        "width": mosaic.shape[2],
-        "transform": output,
-    })
-
-    fig, ax = plt.subplots(1, figsize=(12, 12))
-    show(mosaic, cmap='terrain')
-    plt.axis('off')
-    plt.show()
-
-    output_path = "merged_dem.tif"
-    with rio.open(output_path, "w", **out_meta) as dest:
-        dest.write(mosaic)
-      
-    for src in src_files_to_mosaic:
-        src.close()
+    print("Saved:", output_path)
+    print("Exists:", os.path.exists(output_path))
     
     return output_path
 
@@ -71,7 +88,11 @@ def clip_image(file, aoi):
     out_image: The clipped output image
 
     ''' 
+    
     boundary = gpd.read_file(aoi)
+    
+    if boundary.empty:
+        raise ValueError("The AOI contains no geometries.")
 
     with rio.open(file) as src:
         if boundary.crs != src.crs:
@@ -80,10 +101,18 @@ def clip_image(file, aoi):
         out_image, out_transform = mask(src, boundary.geometry, crop=True)
         out_meta = src.meta.copy()
 
-    out_meta.update({"driver": "GTiff","height": out_image.shape[1],"width": out_image.shape[2],"transform": out_transform,})
+    out_meta.update({"driver": "GTiff","height": out_image.shape[1],"width": out_image.shape[2],"transform": out_transform, "nodata": -32767})
+    
+    output_path = os.path.join(output_folder, "clipped_dem.tif")
     
     with rio.open("clipped_dem.tif", "w", **out_meta) as dest:
         dest.write(out_image)
+        
+    print(f"File saved to: {output_path}")
+        
+    return output_path
+
+
 
 def orthoimage(dem_file, input_image, output_image):
     '''
@@ -104,8 +133,54 @@ def orthoimage(dem_file, input_image, output_image):
     warp_options = gdal.WarpOptions(format="GTiff", dstSRS="EPSG:4326", rpc=True, resampleAlg="bilinear", transformerOptions=[f"RPC_DEM={dem_file}", "RPC_DEM_MISSING_VALUE=0"])
 
     ds = gdal.Warp(output_image, input_image, options=warp_options)
+    if ds is None:
+        raise RuntimeError("GDAL failed to create the output image.")
     ds = None  
     
+    print(f"Orthorectified image saved to: {output_image}")
+    
+    
     return output_image
+
+def main():
+    # Create output folder if it does not exist
+    os.makedirs(output_folder, exist_ok=True)
+    
+    # Generate DEM mosaic
+    merged_dem = mosaic(filepath)
+    
+    # Find watershed GeoPackages
+    watersheds = glob.glob(
+        "C:/Users/samga/GEOM4009/Water/Polygons/*.gpkg"
+    )
+    
+    if not watersheds:
+        raise FileNotFoundError("No watershed files found.")
+    
+    # Select an individual watershed
+    aoi = watersheds[0]
+    
+    print("Selected watershed:", aoi)
+    
+    # Clip mosaic using watershed polygon
+    clipped_dem = clip_image(merged_dem, aoi)
+    
+    # Orthorectify satellite image
+    ortho_output = os.path.join(
+        output_folder,
+        "orthorectified.tif"
+    )
+    
+    input_image = "C:/Users/samga/GEOM4009/Water/composite.tif"
+    
+    orthoimage(
+        clipped_dem,
+        input_image,
+        ortho_output
+    )
+
+if __name__ == '__main__':
+    main()
+
 
 

@@ -122,6 +122,96 @@ def normalize_aoi(aoi):
 # Planet Searcher Function
 # ----------------------------------------------------------
 
+#-----------------------------------------------------------
+#DEM Functions (Samuel)
+#-----------------------------------------------------------
+def mosaic(filepath):
+    '''
+    
+    Parameters
+    ----------
+    filepath : The fileparth of the DEMs.
+    Note that you should ensure all the files in the filepath are DEMs. 
+
+    Returns
+    -------
+    ouput_path: the output filepath.
+
+    '''
+    dems = glob.glob("C:/Users/samga/GEOM4009/Water/DEM Tiles/*.tif")
+    
+    if not dems:
+        raise FileNotFoundError("No DEM files found.")
+    
+    try:
+        src_files_to_mosaic = []
+        for file in dems:
+            src = rio.open(file)
+            src_files_to_mosaic.append(src)
+            
+        mosaic, output = merge(src_files_to_mosaic)
+    
+        out_meta = src_files_to_mosaic[0].meta.copy()
+        out_meta.update({
+            "height": mosaic.shape[1],
+            "width": mosaic.shape[2],
+            "transform": output,
+            "nodata": -32767
+        })
+
+    
+        output_path = os.path.join(
+        "C:/Users/samga/GEOM4009/Water",
+        "merged_dem.tif"
+    )
+        with rio.open(output_path, "w", **out_meta) as dest:
+            dest.write(mosaic)
+    finally:
+        for src in src_files_to_mosaic:
+            src.close()
+        
+    print("Saved:", output_path)
+    print("Exists:", os.path.exists(output_path))
+    
+    return output_path
+
+def clip_image(file, aoi):
+    '''
+    
+    Parameters
+    ----------
+    file : The DEM File.
+    aoi : The aoi based on a bounding box or geometry.
+
+    Returns
+    -------
+    out_image: The clipped output image
+
+    ''' 
+    
+    boundary = gpd.read_file(aoi)
+    
+    if boundary.empty:
+        raise ValueError("The AOI contains no geometries.")
+
+    with rio.open(file) as src:
+        if boundary.crs != src.crs:
+            boundary = boundary.to_crs(src.crs)
+    
+        out_image, out_transform = mask(src, boundary.geometry, crop=True)
+        out_meta = src.meta.copy()
+
+    out_meta.update({"driver": "GTiff","height": out_image.shape[1],"width": out_image.shape[2],"transform": out_transform, "nodata": -32767})
+    
+    output_path = os.path.join(output_folder, "clipped_dem.tif")
+    
+    with rio.open("clipped_dem.tif", "w", **out_meta) as dest:
+        dest.write(out_image)
+        
+    print(f"File saved to: {output_path}")
+        
+    return output_path
+
 
 def search_scenes(
     aoi,
