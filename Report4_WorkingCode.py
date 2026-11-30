@@ -720,12 +720,8 @@ def stream_gen(wkdir, dem_file, threshold):
 # Charles
 # -----------------------------------------------------------
 
-<<<<<<< HEAD
-def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3579"):
-=======
-
 def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
->>>>>>> c0e60a314f38c7316d4787a6755eca441d41a4d1
+
     """
     SUMMARY.
 
@@ -1102,7 +1098,7 @@ def getconfig(cfg_path):
         directory = config.get("Dir", "directory")
         threshold = config.get("Hydro", "flow_accum_threshold")
         # this should not be necessary once Samuel's code is added
-        dem_name = config.get("Input", "dem_file", Fallback="") # fallback allows the user to use a dir containing the dems instesd of just the dem
+        dem_name = config.get("Input", "dem_file", fallback="") # fallback allows the user to use a dir containing the dems instesd of just the dem
         dem_tiles_directory = config.get("Input", "dem_tiles_directory", fallback="")
 
         # AOI settings
@@ -1359,7 +1355,7 @@ def planet_imagery(aoi, planet_settings, directory):
 
 def AOI_query_time(crs="EPSG:3579"):
     """
-<<<<<<< HEAD
+
     Prompts the user to define minimum and maximum x and y coordinates to
     define the bounding box. These coordinates will be used to create the 
     AOI shapefile.
@@ -1384,7 +1380,6 @@ def AOI_query_time(crs="EPSG:3579"):
     Prompt the user to select their AOI bounding-box coordinates.
 
     Author: Charles
->>>>>>> c0e60a314f38c7316d4787a6755eca441d41a4d1
     """
 
     print("\n=== Please define your area of interest (AOI) ===")
@@ -1549,16 +1544,16 @@ def main():
 
         try:
             proc_dem(dem_name, directory)
-            stream_gen(directory, f"{dem_name}_proj.tif", threshold=threshold_int)
+            stream_gen(hydro_directory, f"{dem_name}_proj.tif", threshold=threshold_int)
         finally:
             os.chdir(original_directory)
 
         # Store hydrological output paths
 
         hydro_outputs = {
-            "flow_accumulation": str(Path(directory) / "flow_accum.tif"),
-            "stream_raster": str(Path(directory) / "stream_raster.tif"),
-            "stream_vector": str(Path(directory) / "streams.gpkg"),
+            "flow_accumulation": str(dem_path.parent / "flow_accum.tif"),
+            "stream_raster": str(dem_path.parent / "stream_raster.tif"),
+            "stream_vector": str(dem_path.parent / "streams.gpkg"),
         }
 
         for file in hydro_outputs.values():
@@ -1576,29 +1571,6 @@ def main():
         print("\nStarting Planet imagery component...")
         imagery_files = planet_imagery(aoi, planet_settings, directory) or []
         print("Planet imagery component finished.")
-
-    # -------------------------------------------------------
-    # Samuel's DEM component
-    # -------------------------------------------------------
-
-    os.makedirs(output_folder, exist_ok=True)
-
-    merged_dem = mosaic(dem_folder, output_folder)
-
-    watersheds = glob.glob(os.path.join(polygon_folder, "*.gpkg"))
-
-    if not watersheds:
-        raise FileNotFoundError("No watershed files found.")
-
-    aoi = watersheds[0]
-
-    print("Selected watershed:", aoi)
-
-    clipped_dem = clip_image(merged_dem, aoi, output_folder)
-
-    ortho_output = os.path.join(output_folder, "orthorectified.tif")
-
-    orthoimage(clipped_dem, input_image, ortho_output)
 
 
     # ------------------------------------------------------
