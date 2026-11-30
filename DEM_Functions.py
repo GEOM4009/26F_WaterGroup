@@ -4,15 +4,6 @@ Created on Sat Nov 14 23:34:15 2026
 
 @author: samga
 """
-
-import rasterio as rio
-from rasterio.plot import show
-from rasterio.merge import merge
-import matplotlib.pyplot as plt
-import glob
-from osgeo import gdal
-
-
 import os
 import rasterio as rio
 from rasterio.merge import merge
@@ -21,16 +12,20 @@ import glob
 from osgeo import gdal
 import geopandas as gpd
 
-filepath = "C:/Users/samga/GEOM4009/Water/DEM Tiles"
-output_folder = "C:/Users/samga/GEOM4009/Water/Outputs"
+project_folder = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+dem_folder = os.path.join(project_folder, "DEM Tiles")
+polygon_folder = os.path.join(project_folder, "Polygons")
+output_folder = os.path.join(project_folder, "Outputs")
+input_image = os.path.join(project_folder, "composite.tif")
 
-def mosaic(filepath):
+
+def mosaic(filepath, output_folder):
     '''
     
     Parameters
     ----------
     filepath : The fileparth of the DEMs.
-    dems : All the DEMs in the file.
+    output_folder: The output folder of the mosaicked DEM
     Note that you should ensure all the files in the filepath are DEMs. 
 
     Returns
@@ -38,10 +33,12 @@ def mosaic(filepath):
     ouput_path: the output filepath.
 
     '''
-    dems = glob.glob("C:/Users/samga/GEOM4009/Water/DEM Tiles/*.tif")
+    dems = glob.glob(os.path.join(filepath, "*.tif"))
     
     if not dems:
         raise FileNotFoundError("No DEM files found.")
+    
+    os.makedirs(output_folder, exist_ok = True)
     
     try:
         src_files_to_mosaic = []
@@ -61,7 +58,7 @@ def mosaic(filepath):
 
     
         output_path = os.path.join(
-        "C:/Users/samga/GEOM4009/Water",
+        output_folder,
         "merged_dem.tif"
     )
         with rio.open(output_path, "w", **out_meta) as dest:
@@ -75,7 +72,7 @@ def mosaic(filepath):
     
     return output_path
 
-def clip_image(file, aoi):
+def clip_image(file, aoi, output_folder):
     '''
     
     Parameters
@@ -102,6 +99,8 @@ def clip_image(file, aoi):
         out_meta = src.meta.copy()
 
     out_meta.update({"driver": "GTiff","height": out_image.shape[1],"width": out_image.shape[2],"transform": out_transform, "nodata": -32767})
+    
+    os.makedirs(output_folder, exist_ok=True)
     
     output_path = os.path.join(output_folder, "clipped_dem.tif")
     
@@ -142,18 +141,15 @@ def orthoimage(dem_file, input_image, output_image):
     
     return output_image
 
-
 def main():
     # Create output folder if it does not exist
     os.makedirs(output_folder, exist_ok=True)
     
     # Generate DEM mosaic
-    merged_dem = mosaic(filepath)
+    merged_dem = mosaic(dem_folder, output_folder)
     
     # Find watershed GeoPackages
-    watersheds = glob.glob(
-        "C:/Users/samga/GEOM4009/Water/Polygons/*.gpkg"
-    )
+    watersheds = glob.glob(os.path.join(polygon_folder, "*.gpkg"))
     
     if not watersheds:
         raise FileNotFoundError("No watershed files found.")
@@ -164,13 +160,10 @@ def main():
     print("Selected watershed:", aoi)
     
     # Clip mosaic using watershed polygon
-    clipped_dem = clip_image(merged_dem, aoi)
+    clipped_dem = clip_image(merged_dem, aoi, output_folder)
     
     # Orthorectify satellite image
-    ortho_output = os.path.join(
-        output_folder,
-        "orthorectified.tif"
-    )
+    ortho_output = os.path.join(output_folder, "orthorectified.tif")
     
     input_image = "C:/Users/samga/GEOM4009/Water/composite.tif"
     
@@ -182,6 +175,9 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+
 
 
 
