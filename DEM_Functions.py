@@ -130,7 +130,7 @@ def orthoimage(dem_file, input_image, output_image):
     '''
     gdal.UseExceptions()
 
-    warp_options = gdal.WarpOptions(format="GTiff", dstSRS="EPSG:4326", rpc=True, resampleAlg="bilinear", transformerOptions=[f"RPC_DEM={dem_file}", "RPC_DEM_MISSING_VALUE=0"])
+    warp_options = gdal.WarpOptions(format="GTiff", dstSRS="EPSG:4326", resampleAlg="bilinear")
 
     ds = gdal.Warp(output_image, input_image, options=warp_options)
     if ds is None:
@@ -141,6 +141,7 @@ def orthoimage(dem_file, input_image, output_image):
     
     
     return output_image
+
 
 def main():
     # Create output folder if it does not exist
