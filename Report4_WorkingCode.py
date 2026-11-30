@@ -651,13 +651,31 @@ Config section at the end of the code
 
 Must edit to include all inputs
 """
-
+# -----------------------------------------------------------
+# AOI, watershed intersection, and output directory tools
+#Charles
+# -----------------------------------------------------------
 
 def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
     """
-    Create an AOI GeoDataFrame from bounding coordinates.
+    SUMMARY.
 
-    Coordinates must be in the specified CRS.
+    Parameters
+    ----------
+    xmin : Int or float
+        The minimum x-coordinate of the bounding box
+    ymin : Int or float
+        The minimum y-coordinate of the bounding box
+    xmax : Int or float
+        The maximum x-coordinate of the bounding box
+    ymax : Int or float
+        The maximum y-coordinate of the bounding box
+    crs : String, optional
+        The projection desired. The default is "EPSG:3579".
+
+    Returns
+    -------
+    A defined bounding box
     """
 
     if xmin >= xmax or ymin >= ymax:
@@ -672,7 +690,21 @@ def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
 
 def find_watershed_files(directory):
     """
-    Find all GeoPackage watershed files in an input directory.
+    Identify and retrieve GeoPackage files from a specified directory.
+
+    Searches the input directory for ".gpkg" files
+    and creates a dictionary containing watershed names and
+    their corresponding file paths.
+    
+    Parameters
+    ----------
+    directory : str
+    Path to the directory containing watershed GeoPackage files.
+    
+    Returns
+    -------
+    Dictionary where keys are watershed names,
+    and values are their corresponding file paths.
     """
 
     directory = Path(directory)
@@ -695,7 +727,30 @@ def find_watershed_files(directory):
 
 def shedfinder(aoi, watersheds):
     """
-    Find watershed features intersecting the AOI.
+    Finds watersheds that intersect the chosen AOI
+
+    Function reads and transforms the gpkg files and then selects watersheds
+    that intersect with the AOI.
+
+    Parameters
+    ----------
+    aoi : geopandas.GeoDataFrame
+    GeoDataFrame containing the user-defined AOI.
+    watersheds : dict
+    Dictionary containing watershed names as keys and their
+    corresponding GeoPackage file paths as values.
+
+    Returns
+    -------
+    intersections
+    Dictionary containing the selected watershed features.
+    Keys represent watershed names, and values are GeoDataFrames
+    containing the intersecting features.
+
+    Raises
+    ------
+    ValueError
+    If the AOI or watershed gpkg file is not projected
     """
 
     intersections = {}
@@ -722,7 +777,30 @@ def shedfinder(aoi, watersheds):
 
 def watershedfiler(intersections, desired_output_directory):
     """
-    Save selected watershed features to GeoPackage files.
+    Finds watersheds that intersect the chosen AOI
+
+    Function reads and transforms the gpkg files and then selects watersheds
+    that intersect with the AOI.
+
+    Parameters
+    ----------
+    aoi : geopandas.GeoDataFrame
+    GeoDataFrame containing the user-defined AOI.
+    watersheds : dict
+    Dictionary containing watershed names as keys and their
+    corresponding GeoPackage file paths as values.
+
+    Returns
+    -------
+    intersections
+    Dictionary containing the selected watershed features.
+    Keys represent watershed names, and values are GeoDataFrames
+    containing the intersecting features.
+
+    Raises
+    ------
+    ValueError
+    If the AOI or watershed gpkg file is not projected
     """
 
     output_directory = Path(desired_output_directory)
@@ -750,14 +828,26 @@ def watershedfiler(intersections, desired_output_directory):
 
 def select_watersheds(aoi, input_directory, output_directory):
     """
-    Complete watershed selection workflow.
+    Save selected watershed features as individual GeoPackage files.
+
+    Iterate through the watershed intersection results list
+    and export each GeoDataFrame to the specified
+    directory. Output files are saved using the original watershed
+    name, followed by the suffix "_selected".
+
+    Parameters
+    ----------
+    intersections : dict
+    Dictionary containing watershed names as keys and GeoDataFrames
+    of intersecting watershed features as values.
+    desired_output_directory : str
+    Path to the directory where the selected watershed files
+    will be saved.
 
     Returns
     -------
-    list
-        Paths to the selected watershed GeoPackages.
+    None
     """
-
     watersheds = find_watershed_files(input_directory)
 
     intersections = shedfinder(aoi, watersheds)
@@ -770,7 +860,30 @@ def select_watersheds(aoi, input_directory, output_directory):
 def output_downloader(
     output_directory, selected_watersheds, hydrology_outputs, imagery_files
 ):
-    """ """
+    """
+    SUMMARY.
+
+    Parameters
+    ----------
+    output_directory : TYPE
+        DESCRIPTION.
+    selected_watersheds : TYPE
+        DESCRIPTION.
+    hydrology_outputs : TYPE
+        DESCRIPTION.
+    imagery_files : TYPE
+        DESCRIPTION.
+
+    Returns
+    -------
+    TYPE
+        DESCRIPTION.
+
+    Raises
+    ------
+    FileNotFoundError
+        DESCRIPTION.
+    """
 
     output_directory = Path(output_directory)
     output_directory.mkdir(parents=True, exist_ok=True)
