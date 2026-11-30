@@ -47,6 +47,7 @@ from configparser import RawConfigParser
 import argparse
 
 import rasterio as rio
+from rasterio import merge, mask
 import glob
 
 ITEM_TYPE = "PSScene"
