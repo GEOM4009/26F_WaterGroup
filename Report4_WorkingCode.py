@@ -46,6 +46,9 @@ import sys
 from configparser import RawConfigParser
 import argparse
 
+import rasterio as rio
+import glob
+
 ITEM_TYPE = "PSScene"
 
 # ----------------------------------------------------------
@@ -122,62 +125,62 @@ def normalize_aoi(aoi):
 # Planet Searcher Function
 # ----------------------------------------------------------
 
-#-----------------------------------------------------------
-#DEM Functions (Samuel)
-#-----------------------------------------------------------
+
+# -----------------------------------------------------------
+# DEM Functions (Samuel)
+# -----------------------------------------------------------
 def mosaic(filepath):
-    '''
-    
+    """
+
     Parameters
     ----------
     filepath : The fileparth of the DEMs.
-    Note that you should ensure all the files in the filepath are DEMs. 
+    Note that you should ensure all the files in the filepath are DEMs.
 
     Returns
     -------
     ouput_path: the output filepath.
 
-    '''
+    """
     dems = glob.glob("C:/Users/samga/GEOM4009/Water/DEM Tiles/*.tif")
-    
+
     if not dems:
         raise FileNotFoundError("No DEM files found.")
-    
+
     try:
         src_files_to_mosaic = []
         for file in dems:
             src = rio.open(file)
             src_files_to_mosaic.append(src)
-            
-        mosaic, output = merge(src_files_to_mosaic)
-    
-        out_meta = src_files_to_mosaic[0].meta.copy()
-        out_meta.update({
-            "height": mosaic.shape[1],
-            "width": mosaic.shape[2],
-            "transform": output,
-            "nodata": -32767
-        })
 
-    
-        output_path = os.path.join(
-        "C:/Users/samga/GEOM4009/Water",
-        "merged_dem.tif"
-    )
+        mosaic, output = merge(src_files_to_mosaic)
+
+        out_meta = src_files_to_mosaic[0].meta.copy()
+        out_meta.update(
+            {
+                "height": mosaic.shape[1],
+                "width": mosaic.shape[2],
+                "transform": output,
+                "nodata": -32767,
+            }
+        )
+
+        output_path = os.path.join("C:/Users/samga/GEOM4009/Water", "merged_dem.tif")
         with rio.open(output_path, "w", **out_meta) as dest:
             dest.write(mosaic)
     finally:
         for src in src_files_to_mosaic:
             src.close()
-        
+
     print("Saved:", output_path)
     print("Exists:", os.path.exists(output_path))
-    
+
     return output_path
 
+
 def clip_image(file, aoi):
-    '''
-    
+    """
+
     Parameters
     ----------
     file : The DEM File.
@@ -187,29 +190,37 @@ def clip_image(file, aoi):
     -------
     out_image: The clipped output image
 
-    ''' 
-    
+    """
+
     boundary = gpd.read_file(aoi)
-    
+
     if boundary.empty:
         raise ValueError("The AOI contains no geometries.")
 
     with rio.open(file) as src:
         if boundary.crs != src.crs:
             boundary = boundary.to_crs(src.crs)
-    
+
         out_image, out_transform = mask(src, boundary.geometry, crop=True)
         out_meta = src.meta.copy()
 
-    out_meta.update({"driver": "GTiff","height": out_image.shape[1],"width": out_image.shape[2],"transform": out_transform, "nodata": -32767})
-    
+    out_meta.update(
+        {
+            "driver": "GTiff",
+            "height": out_image.shape[1],
+            "width": out_image.shape[2],
+            "transform": out_transform,
+            "nodata": -32767,
+        }
+    )
+
     output_path = os.path.join(output_folder, "clipped_dem.tif")
-    
+
     with rio.open("clipped_dem.tif", "w", **out_meta) as dest:
         dest.write(out_image)
-        
+
     print(f"File saved to: {output_path}")
-        
+
     return output_path
 
 
@@ -351,9 +362,7 @@ def order_composite(
             )
         ],
         tools=[
-            order_request.harmonize_tool(
-                target_sensor="Sentinel-2"
-            ),
+            order_request.harmonize_tool(target_sensor="Sentinel-2"),
             order_request.clip_tool(normalize_aoi(aoi)),
             order_request.composite_tool(),
         ],
@@ -614,6 +623,7 @@ Config section at the end of the code
 Must edit to include all inputs
 """
 
+
 def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
     """
     Create an AOI GeoDataFrame from bounding coordinates.
@@ -626,11 +636,7 @@ def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
 
     bounding_box = box(xmin, ymin, xmax, ymax)
 
-    aoi = gpd.GeoDataFrame(
-        {"id": [1]},
-        geometry=[bounding_box],
-        crs=crs
-    )
+    aoi = gpd.GeoDataFrame({"id": [1]}, geometry=[bounding_box], crs=crs)
 
     return aoi
 
@@ -643,9 +649,7 @@ def find_watershed_files(directory):
     directory = Path(directory)
 
     if not directory.is_dir():
-        raise FileNotFoundError(
-            f"Watershed directory does not exist: {directory}"
-        )
+        raise FileNotFoundError(f"Watershed directory does not exist: {directory}")
 
     watersheds = {}
 
@@ -655,9 +659,7 @@ def find_watershed_files(directory):
             watersheds[filepath.stem] = str(filepath)
 
     if not watersheds:
-        raise FileNotFoundError(
-            f"No GeoPackage files found in {directory}"
-        )
+        raise FileNotFoundError(f"No GeoPackage files found in {directory}")
 
     return watersheds
 
@@ -674,23 +676,17 @@ def shedfinder(aoi, watersheds):
         watershed = gpd.read_file(filepath)
 
         if watershed.crs is None:
-            raise ValueError(
-                f"Watershed {name} has no defined CRS."
-            )
+            raise ValueError(f"Watershed {name} has no defined CRS.")
 
         aoi_projected = aoi.to_crs(watershed.crs)
 
         selection = watershed[
-            watershed.intersects(
-                aoi_projected.geometry.iloc[0]
-            )
+            watershed.intersects(aoi_projected.geometry.iloc[0])
         ].copy()
 
         intersections[name] = selection
 
-        print(
-            f"{name}: {len(selection)} intersecting features"
-        )
+        print(f"{name}: {len(selection)} intersecting features")
 
     return intersections
 
@@ -737,30 +733,20 @@ def select_watersheds(aoi, input_directory, output_directory):
 
     intersections = shedfinder(aoi, watersheds)
 
-    selected_files = watershedfiler(
-        intersections,
-        output_directory
-    )
+    selected_files = watershedfiler(intersections, output_directory)
 
     return selected_files
 
 
-
 def output_downloader(
-    output_directory,
-    selected_watersheds,
-    hydrology_outputs,
-    imagery_files
+    output_directory, selected_watersheds, hydrology_outputs, imagery_files
 ):
-    """
- 
-    """
+    """ """
 
     output_directory = Path(output_directory)
     output_directory.mkdir(parents=True, exist_ok=True)
 
     output_files = {}
-
 
     watershed_directory = output_directory / "Watersheds"
     watershed_directory.mkdir(exist_ok=True)
@@ -780,11 +766,9 @@ def output_downloader(
 
     output_files["watersheds"] = final_watersheds
 
-    #Hydrological rasters and vectors
+    # Hydrological rasters and vectors
 
-    hydrology_directory = (
-        output_directory / "Hydrological_Analysis_Files"
-    )
+    hydrology_directory = output_directory / "Hydrological_Analysis_Files"
     hydrology_directory.mkdir(exist_ok=True)
 
     final_hydro = {}
@@ -798,13 +782,11 @@ def output_downloader(
             destination.write_bytes(source.read_bytes())
             final_hydro[name] = str(destination)
         else:
-            raise FileNotFoundError(
-                f"Missing hydrological output: {source}"
-            )
+            raise FileNotFoundError(f"Missing hydrological output: {source}")
 
     output_files["hydrology"] = final_hydro
 
-    #Planet API mosaicked imagery
+    # Planet API mosaicked imagery
 
     planet_directory = output_directory / "Planet_Imagery"
     planet_directory.mkdir(exist_ok=True)
@@ -858,24 +840,24 @@ def getconfig(cfg_path):
         threshold = config.get("Hydro", "flow_accum_threshold")
         # this should not be necessary once Samuel's code is added
         dem_name = config.get("Input", "dem_file")
-        
-        #AOI settings
+
+        # AOI settings
         aoi_definition = {
             "xmin": config.getfloat("AOI", "xmin"),
             "ymin": config.getfloat("AOI", "ymin"),
             "xmax": config.getfloat("AOI", "xmax"),
             "ymax": config.getfloat("AOI", "ymax"),
-            "crs": config.get("AOI", "crs", fallback="EPSG:3579"),}
-        
-        #Watershed files used for the processing
-        watershed_files = {"input_directory": config.get("Watershed", 
-                             "input_directory"), "output_directory": 
-                              config.get("Watershed", "output_directory"),}
-        
-        #Flow accumulation threshold
-        threshold = config.getint(
-            "Hydro", "flow_accum_threshold")
+            "crs": config.get("AOI", "crs", fallback="EPSG:3579"),
+        }
 
+        # Watershed files used for the processing
+        watershed_files = {
+            "input_directory": config.get("Watershed", "input_directory"),
+            "output_directory": config.get("Watershed", "output_directory"),
+        }
+
+        # Flow accumulation threshold
+        threshold = config.getint("Hydro", "flow_accum_threshold")
 
         # API Variables
         start = config.get("Planet", "start_date")
@@ -931,9 +913,9 @@ def getconfig(cfg_path):
         planet_settings,
         run_planet,
         run_hydro,
-        #Charlie
+        # Charlie
         aoi_definition,
-        watershed_files
+        watershed_files,
     )
 
 
@@ -1105,6 +1087,7 @@ def planet_imagery(aoi, planet_settings, directory):
 # Main Program - Combined Group Components
 # ==========================================================
 
+
 def AOI_query_time(crs="EPSG:3579"):
     """
     Prompt the user to select their AOI bounding-box coordinates.
@@ -1119,17 +1102,12 @@ def AOI_query_time(crs="EPSG:3579"):
     xmax = float(input("Maximum X-coordinate (xmax): "))
     ymax = float(input("Maximum Y-coordinate (ymax): "))
 
-    aoi = aoi_selector(
-        xmin,
-        ymin,
-        xmax,
-        ymax,
-        crs
-    )
+    aoi = aoi_selector(xmin, ymin, xmax, ymax, crs)
 
     print("\nAOI successfully created.")
 
     return aoi
+
 
 def main():
     """Run the combined WheresMyWater tool."""
@@ -1151,35 +1129,33 @@ def main():
     # Get all variables from config file
 
     (
-    directory,
-    threshold,
-    dem_name,
-    planet_settings,
-    run_planet,
-    run_hydro,
-    aoi_definition,
-    watershed_files,
+        directory,
+        threshold,
+        dem_name,
+        planet_settings,
+        run_planet,
+        run_hydro,
+        aoi_definition,
+        watershed_files,
     ) = getconfig(configfile)
-    
+
     # Prepare working directory
 
     directory = str(
         (Path(configfile).resolve().parent / Path(directory).expanduser()).resolve()
     )
-    
+
     aoi = aoi_selector(
-    aoi_definition["xmin"],
-    aoi_definition["ymin"],
-    aoi_definition["xmax"],
-    aoi_definition["ymax"],
-    aoi_definition["crs"]
+        aoi_definition["xmin"],
+        aoi_definition["ymin"],
+        aoi_definition["xmax"],
+        aoi_definition["ymax"],
+        aoi_definition["crs"],
     )
 
     # Find watersheds intersecting the AOI
     selected_watersheds = select_watersheds(
-    aoi,
-    watershed_files["input_directory"],
-    watershed_files["output_directory"]
+        aoi, watershed_files["input_directory"], watershed_files["output_directory"]
     )
 
     print("Selected watersheds:", selected_watersheds)
@@ -1226,7 +1202,6 @@ def main():
                 raise FileNotFoundError(file)
 
         print("Hydrological processing completed.")
-        
 
     # ------------------------------------------------------
     # Malcolm's Planet imagery component
@@ -1241,16 +1216,13 @@ def main():
     # ------------------------------------------------------
     # Combined outputs
     # ------------------------------------------------------
-    
+
     results = {"imagery_files": imagery_files, "hydrology": hydro_outputs}
-    
+
     final_directory = Path(directory) / "Final_Outputs"
 
     final_outputs = output_downloader(
-        final_directory,
-        selected_watersheds,
-        hydro_outputs,
-        imagery_files
+        final_directory, selected_watersheds, hydro_outputs, imagery_files
     )
 
     print("\n=== WheresMyWater Finished ===")
