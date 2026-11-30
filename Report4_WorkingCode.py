@@ -69,7 +69,10 @@ ITEM_TYPE = "PSScene"
 
 
 def _run(coro):
-    """Run asynchronous Planet code safely in Spyder."""
+    """Run asynchronous Planet code safely in Spyder.
+
+    Author: Malcolm
+    """
 
     try:
         asyncio.get_running_loop()
@@ -103,6 +106,8 @@ def normalize_aoi(aoi):
 
     Also accepts a GeoJSON file or an existing polygon.
     Planet requires coordinates in EPSG:4326.
+
+    Author: Malcolm
     """
 
     # I changed this a bunch to accept chuck's aoi
@@ -165,6 +170,8 @@ def mosaic(filepath, output_folder):
     output_folder: The output folder of the mosaicked DEM
     Note that you should ensure all the files in the filepath are DEMs.
 
+    Author: Samuel
+
     Returns
     -------
     ouput_path: the output filepath.
@@ -210,6 +217,9 @@ def mosaic(filepath, output_folder):
 
 def clip_image(file, aoi, output_folder):
     """
+    Clips downloaded image to the AOI
+
+    Author: Samuel
 
     Parameters
     ----------
@@ -258,6 +268,9 @@ def clip_image(file, aoi, output_folder):
 
 def orthoimage(dem_file, input_image, output_image):
     """
+    Orthorectifies clipped image using mosaiced DEM
+
+    Author: Samuel
 
     Parameters
     ----------
@@ -697,15 +710,11 @@ def stream_gen(wkdir, dem_file, threshold):
     )
 
 
-"""
-Config section at the end of the code
-
-Must edit to include all inputs
-"""
 # -----------------------------------------------------------
 # AOI, watershed intersection, and output directory tools
-#Charles
+# Charles
 # -----------------------------------------------------------
+
 
 def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
     """
@@ -723,6 +732,8 @@ def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
         The maximum y-coordinate of the bounding box
     crs : String, optional
         The projection desired. The default is "EPSG:3579".
+
+    Author: Charles
 
     Returns
     -------
@@ -746,12 +757,14 @@ def find_watershed_files(directory):
     Searches the input directory for ".gpkg" files
     and creates a dictionary containing watershed names and
     their corresponding file paths.
-    
+
+    Author: Charles
+
     Parameters
     ----------
     directory : str
     Path to the directory containing watershed GeoPackage files.
-    
+
     Returns
     -------
     Dictionary where keys are watershed names,
@@ -782,6 +795,8 @@ def shedfinder(aoi, watersheds):
 
     Function reads and transforms the gpkg files and then selects watersheds
     that intersect with the AOI.
+
+    Author: Charles
 
     Parameters
     ----------
@@ -832,6 +847,8 @@ def watershedfiler(intersections, desired_output_directory):
 
     Function reads and transforms the gpkg files and then selects watersheds
     that intersect with the AOI.
+
+    Author: Charles
 
     Parameters
     ----------
@@ -886,6 +903,8 @@ def select_watersheds(aoi, input_directory, output_directory):
     directory. Output files are saved using the original watershed
     name, followed by the suffix "_selected".
 
+    Author: Charles
+
     Parameters
     ----------
     intersections : dict
@@ -913,6 +932,8 @@ def output_downloader(
 ):
     """
     SUMMARY.
+
+    Author: Charles
 
     Parameters
     ----------
@@ -1116,7 +1137,10 @@ def getconfig(cfg_path):
 # Planetimaginator3000 function (used to be my main function)
 # ===========================================================
 def planet_imagery(aoi, planet_settings, directory):
-    """Run Planet imagery search using configuration inputs."""
+    """Run Planet imagery search using configuration inputs.
+
+    Author: Malcolm
+    """
 
     print("\n=== WheresMyWater: Planet Imagery Finder ===")
 
@@ -1284,6 +1308,8 @@ def planet_imagery(aoi, planet_settings, directory):
 def AOI_query_time(crs="EPSG:3579"):
     """
     Prompt the user to select their AOI bounding-box coordinates.
+
+    Author: Charles
     """
 
     print("\n=== Please define your area of interest (AOI) ===")
