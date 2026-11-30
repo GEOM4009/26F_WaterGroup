@@ -261,8 +261,11 @@ def order_composite(
             )
         ],
         tools=[
-            order_request.composite_tool(),
+            order_request.harmonize_tool(
+                target_sensor="Sentinel-2"
+            ),
             order_request.clip_tool(normalize_aoi(aoi)),
+            order_request.composite_tool(),
         ],
     )
 
