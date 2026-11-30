@@ -37,19 +37,17 @@ import geopandas as gpd
 from shapely.geometry import shape, mapping, box
 from shapely.ops import unary_union
 
-# import whitebox_workflows as wbw
-# from osgeo import gdal
+import whitebox_workflows as wbw
+from osgeo import gdal
 import os
 
-# import whitebox
+import whitebox
 import sys
 from configparser import RawConfigParser
 import argparse
 
 ITEM_TYPE = "PSScene"
 
-# Simulate the GeoDataFrame from Charles
-aoi = gpd.GeoDataFrame(geometry=[box(-75.75, 45.35, -75.60, 45.45)], crs="EPSG:4326")
 # ----------------------------------------------------------
 # Helpers - Switched around the structure a bit (thanks reddit)
 # ----------------------------------------------------------
@@ -523,13 +521,223 @@ Config section at the end of the code
 Must edit to include all inputs
 """
 
+def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
+    """
+    Create an AOI GeoDataFrame from bounding coordinates.
+
+    Coordinates must be in the specified CRS.
+    """
+
+    if xmin >= xmax or ymin >= ymax:
+        raise ValueError("Invalid AOI bounding coordinates.")
+
+    bounding_box = box(xmin, ymin, xmax, ymax)
+
+    aoi = gpd.GeoDataFrame(
+        {"id": [1]},
+        geometry=[bounding_box],
+        crs=crs
+    )
+
+    return aoi
+
+
+def find_watershed_files(directory):
+    """
+    Find all GeoPackage watershed files in an input directory.
+    """
+
+    directory = Path(directory)
+
+    if not directory.is_dir():
+        raise FileNotFoundError(
+            f"Watershed directory does not exist: {directory}"
+        )
+
+    watersheds = {}
+
+    for filepath in directory.iterdir():
+
+        if filepath.is_file() and filepath.suffix.lower() == ".gpkg":
+            watersheds[filepath.stem] = str(filepath)
+
+    if not watersheds:
+        raise FileNotFoundError(
+            f"No GeoPackage files found in {directory}"
+        )
+
+    return watersheds
+
+
+def shedfinder(aoi, watersheds):
+    """
+    Find watershed features intersecting the AOI.
+    """
+
+    intersections = {}
+
+    for name, filepath in watersheds.items():
+
+        watershed = gpd.read_file(filepath)
+
+        if watershed.crs is None:
+            raise ValueError(
+                f"Watershed {name} has no defined CRS."
+            )
+
+        aoi_projected = aoi.to_crs(watershed.crs)
+
+        selection = watershed[
+            watershed.intersects(
+                aoi_projected.geometry.iloc[0]
+            )
+        ].copy()
+
+        intersections[name] = selection
+
+        print(
+            f"{name}: {len(selection)} intersecting features"
+        )
+
+    return intersections
+
+
+def watershedfiler(intersections, desired_output_directory):
+    """
+    Save selected watershed features to GeoPackage files.
+    """
+
+    output_directory = Path(desired_output_directory)
+
+    output_directory.mkdir(parents=True, exist_ok=True)
+
+    saved_files = []
+
+    for name, watershed in intersections.items():
+
+        if watershed.empty:
+            print(f"Skipping {name}: no intersecting features.")
+            continue
+
+        output_file = output_directory / f"{name}_selected.gpkg"
+
+        watershed.to_file(output_file, driver="GPKG")
+
+        saved_files.append(str(output_file))
+
+        print(f"Saved: {output_file}")
+
+    return saved_files
+
+
+def select_watersheds(aoi, input_directory, output_directory):
+    """
+    Complete watershed selection workflow.
+
+    Returns
+    -------
+    list
+        Paths to the selected watershed GeoPackages.
+    """
+
+    watersheds = find_watershed_files(input_directory)
+
+    intersections = shedfinder(aoi, watersheds)
+
+    selected_files = watershedfiler(
+        intersections,
+        output_directory
+    )
+
+    return selected_files
+
+
+
+def output_downloader(
+    output_directory,
+    selected_watersheds,
+    hydrology_outputs,
+    imagery_files
+):
+    """
+ 
+    """
+
+    output_directory = Path(output_directory)
+    output_directory.mkdir(parents=True, exist_ok=True)
+
+    output_files = {}
+
+
+    watershed_directory = output_directory / "Watersheds"
+    watershed_directory.mkdir(exist_ok=True)
+
+    # All of the intersecting watersheds
+
+    final_watersheds = []
+
+    for filepath in selected_watersheds:
+        source = Path(filepath)
+
+        if source.is_file():
+            destination = watershed_directory / source.name
+
+            destination.write_bytes(source.read_bytes())
+            final_watersheds.append(str(destination))
+
+    output_files["watersheds"] = final_watersheds
+
+    #Hydrological rasters and vectors
+
+    hydrology_directory = (
+        output_directory / "Hydrological_Analysis_Files"
+    )
+    hydrology_directory.mkdir(exist_ok=True)
+
+    final_hydro = {}
+
+    for name, filepath in hydrology_outputs.items():
+        source = Path(filepath)
+
+        if source.is_file():
+            destination = hydrology_directory / source.name
+
+            destination.write_bytes(source.read_bytes())
+            final_hydro[name] = str(destination)
+        else:
+            raise FileNotFoundError(
+                f"Missing hydrological output: {source}"
+            )
+
+    output_files["hydrology"] = final_hydro
+
+    #Planet API mosaicked imagery
+
+    planet_directory = output_directory / "Planet_Imagery"
+    planet_directory.mkdir(exist_ok=True)
+
+    output_imagery = []
+
+    for filepath in imagery_files:
+        source = Path(filepath)
+
+        if source.is_file():
+            destination = planet_directory / source.name
+
+            destination.write_bytes(source.read_bytes())
+            output_imagery.append(str(destination))
+
+    output_files["imagery"] = output_imagery
+
+    return output_files
+
 
 def getconfig(cfg_path):
     """
     Open config file and read contents.
 
     Based on function athored by Derek Mueller
-    Edited by Stella McTaggart and Malcolm Smith Robson
+    Edited by Stella McTaggart, Malcolm Smith Robson, and Charles Pianosi
 
 
     Parameters
@@ -557,6 +765,24 @@ def getconfig(cfg_path):
         threshold = config.get("Hydro", "flow_accum_threshold")
         # this should not be necessary once Samuel's code is added
         dem_name = config.get("Input", "dem_file")
+        
+        #AOI settings
+        aoi_definition = {
+            "xmin": config.getfloat("AOI", "xmin"),
+            "ymin": config.getfloat("AOI", "ymin"),
+            "xmax": config.getfloat("AOI", "xmax"),
+            "ymax": config.getfloat("AOI", "ymax"),
+            "crs": config.get("AOI", "crs", fallback="EPSG:3579"),}
+        
+        #Watershed files used for the processing
+        watershed_files = {"input_directory": config.get("Watershed", 
+                             "input_directory"), "output_directory": 
+                              config.get("Watershed", "output_directory"),}
+        
+        #Flow accumulation threshold
+        threshold = config.getint(
+            "Hydro", "flow_accum_threshold")
+
 
         # API Variables
         start = config.get("Planet", "start_date")
@@ -612,6 +838,9 @@ def getconfig(cfg_path):
         planet_settings,
         run_planet,
         run_hydro,
+        #Charlie
+        aoi_definition,
+        watershed_files
     )
 
 
@@ -783,8 +1012,33 @@ def planet_imagery(aoi, planet_settings, directory):
 # Main Program - Combined Group Components
 # ==========================================================
 
+def AOI_query_time(crs="EPSG:3579"):
+    """
+    Prompt the user to select their AOI bounding-box coordinates.
+    """
 
-def main(aoi):
+    print("\n=== Please define your area of interest (AOI) ===")
+    print("Enter AOI bounding coordinates")
+    print(f"Coordinate system: {crs}")
+
+    xmin = float(input("Minimum X-coordinate (xmin): "))
+    ymin = float(input("Minimum Y-coordinate (ymin): "))
+    xmax = float(input("Maximum X-coordinate (xmax): "))
+    ymax = float(input("Maximum Y-coordinate (ymax): "))
+
+    aoi = aoi_selector(
+        xmin,
+        ymin,
+        xmax,
+        ymax,
+        crs
+    )
+
+    print("\nAOI successfully created.")
+
+    return aoi
+
+def main():
     """Run the combined WheresMyWater tool."""
 
     # Getting parameters from config file
@@ -803,15 +1057,39 @@ def main(aoi):
 
     # Get all variables from config file
 
-    directory, threshold, dem_name, planet_settings, run_planet, run_hydro = getconfig(
-        configfile
-    )
-
+    (
+    directory,
+    threshold,
+    dem_name,
+    planet_settings,
+    run_planet,
+    run_hydro,
+    aoi_definition,
+    watershed_files,
+    ) = getconfig(configfile)
+    
     # Prepare working directory
 
     directory = str(
         (Path(configfile).resolve().parent / Path(directory).expanduser()).resolve()
     )
+    
+    aoi = aoi_selector(
+    aoi_definition["xmin"],
+    aoi_definition["ymin"],
+    aoi_definition["xmax"],
+    aoi_definition["ymax"],
+    aoi_definition["crs"]
+    )
+
+    # Find watersheds intersecting the AOI
+    selected_watersheds = select_watersheds(
+    aoi,
+    watershed_files["input_directory"],
+    watershed_files["output_directory"]
+    )
+
+    print("Selected watersheds:", selected_watersheds)
 
     threshold_int = int(threshold)
 
@@ -855,6 +1133,7 @@ def main(aoi):
                 raise FileNotFoundError(file)
 
         print("Hydrological processing completed.")
+        
 
     # ------------------------------------------------------
     # Malcolm's Planet imagery component
@@ -869,8 +1148,17 @@ def main(aoi):
     # ------------------------------------------------------
     # Combined outputs
     # ------------------------------------------------------
-
+    
     results = {"imagery_files": imagery_files, "hydrology": hydro_outputs}
+    
+    final_directory = Path(directory) / "Final_Outputs"
+
+    final_outputs = output_downloader(
+        final_directory,
+        selected_watersheds,
+        hydro_outputs,
+        imagery_files
+    )
 
     print("\n=== WheresMyWater Finished ===")
     print("Results:", results)
@@ -883,4 +1171,4 @@ def main(aoi):
 # ----------------------------------------------------------
 
 if __name__ == "__main__":
-    results = main(aoi)
+    results = main()
