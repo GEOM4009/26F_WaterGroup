@@ -707,7 +707,7 @@ Must edit to include all inputs
 #Charles
 # -----------------------------------------------------------
 
-def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
+def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3579"):
     """
     SUMMARY.
 
@@ -727,6 +727,8 @@ def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
     Returns
     -------
     A defined bounding box
+    
+    Author: Charles
     """
 
     if xmin >= xmax or ymin >= ymax:
@@ -756,6 +758,8 @@ def find_watershed_files(directory):
     -------
     Dictionary where keys are watershed names,
     and values are their corresponding file paths.
+    
+    Author: Charles
     """
 
     directory = Path(directory)
@@ -802,6 +806,8 @@ def shedfinder(aoi, watersheds):
     ------
     ValueError
     If the AOI or watershed gpkg file is not projected
+    
+    Author: Charles
     """
 
     intersections = {}
@@ -852,6 +858,8 @@ def watershedfiler(intersections, desired_output_directory):
     ------
     ValueError
     If the AOI or watershed gpkg file is not projected
+    
+    Author: Charles
     """
 
     output_directory = Path(desired_output_directory)
@@ -879,25 +887,40 @@ def watershedfiler(intersections, desired_output_directory):
 
 def select_watersheds(aoi, input_directory, output_directory):
     """
-    Save selected watershed features as individual GeoPackage files.
+    Select and save all the watershed features which intersect the AOI.
 
-    Iterate through the watershed intersection results list
-    and export each GeoDataFrame to the specified
-    directory. Output files are saved using the original watershed
-    name, followed by the suffix "_selected".
+    Calls on the other functions to select intersecting watersheds and save 
+    them into an output directory.
 
     Parameters
     ----------
-    intersections : dict
-    Dictionary containing watershed names as keys and GeoDataFrames
-    of intersecting watershed features as values.
-    desired_output_directory : str
-    Path to the directory where the selected watershed files
-    will be saved.
+    aoi : geopandas.GeoDataFrame
+        GeoDataFrame containing the user-defined area of interest.
+
+    input_directory : str
+        Path to the directory containing the input watershed
+        GeoPackages
+
+    output_directory : str
+        Path to the directory where the selected watershed
+        GeoPackage files will be saved.
 
     Returns
     -------
-    None
+    list
+        A list of file paths to the saved GeoPackage files
+        containing watershed features that intersect the AOI.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the input directory does not exist, or contains zero
+        GeoPackage files.
+
+    ValueError
+        If a watershed is not projected
+    
+    Author: Charles
     """
     watersheds = find_watershed_files(input_directory)
 
@@ -912,28 +935,48 @@ def output_downloader(
     output_directory, selected_watersheds, hydrology_outputs, imagery_files
 ):
     """
-    SUMMARY.
+    Organize and copy all generated files into a final
+    output directory.
+
+    This function collects the outputs produced throughout the code.
+    Files are copied into separate subdirectories so that they are 
+    automatically organized into a partitioned data structure!
 
     Parameters
     ----------
-    output_directory : TYPE
-        DESCRIPTION.
-    selected_watersheds : TYPE
-        DESCRIPTION.
-    hydrology_outputs : TYPE
-        DESCRIPTION.
-    imagery_files : TYPE
-        DESCRIPTION.
+    output_directory : str or pathlib.Path
+        Path to the main directory where all final project output files
+        will be stored.
+
+    selected_watersheds : list
+        List of file paths to the GeoPackage files containing
+        those watershed features selected through AOI intersection.
+
+    hydrology_outputs : dict
+        Dictionary containing the names and file paths of the
+        hydrological analysis outputs, including raster and
+        vector datasets.
+
+    imagery_files : list
+        List of file paths to the Planet imagery files downloaded
+        through Planet API.
 
     Returns
     -------
-    TYPE
-        DESCRIPTION.
+    dict
+        Dictionary containing the file paths of the copied outputs,
+        organized into three categories:
+
+        - watersheds : a list of all the saved watershed file paths.
+        - hydrology : a dictionary of the saved hydrological file paths.
+        - imagery : a list of the saved Planet imagery file paths.
 
     Raises
     ------
     FileNotFoundError
-        DESCRIPTION.
+        If one of the hydrological rasters or vectors is nonexistent.
+        
+    Author: Charles
     """
 
     output_directory = Path(output_directory)
@@ -953,7 +996,6 @@ def output_downloader(
 
         if source.is_file():
             destination = watershed_directory / source.name
-
             destination.write_bytes(source.read_bytes())
             final_watersheds.append(str(destination))
 
@@ -971,11 +1013,10 @@ def output_downloader(
 
         if source.is_file():
             destination = hydrology_directory / source.name
-
             destination.write_bytes(source.read_bytes())
             final_hydro[name] = str(destination)
         else:
-            raise FileNotFoundError(f"Missing hydrological output: {source}")
+            raise FileNotFoundError(f"No hydrological output file")
 
     output_files["hydrology"] = final_hydro
 
@@ -991,7 +1032,6 @@ def output_downloader(
 
         if source.is_file():
             destination = planet_directory / source.name
-
             destination.write_bytes(source.read_bytes())
             output_imagery.append(str(destination))
 
@@ -1283,7 +1323,26 @@ def planet_imagery(aoi, planet_settings, directory):
 
 def AOI_query_time(crs="EPSG:3579"):
     """
-    Prompt the user to select their AOI bounding-box coordinates.
+    Prompts the user to define minimum and maximum x and y coordinates to
+    define the bounding box. These coordinates will be used to create the 
+    AOI shapefile.
+
+    Parameters
+    ----------
+    crs : str, optional
+        Coordinate reference system used for the AOI bounding
+        coordinates. Defaults to "EPSG:3578".
+
+    Returns
+    -------
+    geopandas.GeoDataFrame
+        GeoDataFrame containing the desired AOI as a polygon.
+        
+    Raises
+    ------
+    ValueError
+        If the entered coordinates cannot be converted to
+        numerical values or if the bounding coordinates are invalid.
     """
 
     print("\n=== Please define your area of interest (AOI) ===")
