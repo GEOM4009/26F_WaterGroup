@@ -1376,7 +1376,7 @@ def AOI_query_time(crs="EPSG:3579"):
     ValueError
         If the entered coordinates cannot be converted to
         numerical values or if the bounding coordinates are invalid.
-=======
+        
     Prompt the user to select their AOI bounding-box coordinates.
 
     Author: Charles
@@ -1543,7 +1543,7 @@ def main():
         original_directory = os.getcwd()
 
         try:
-            proc_dem(dem_name, directory)
+            proc_dem(dem_name, hydro_directory)
             stream_gen(hydro_directory, f"{dem_name}_proj.tif", threshold=threshold_int)
         finally:
             os.chdir(original_directory)
