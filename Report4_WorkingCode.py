@@ -224,6 +224,76 @@ def clip_image(file, aoi):
 
     return output_path
 
+def orthoimage(dem_file, input_image, output_image):
+    '''
+
+    Parameters
+    ----------
+    dem_file : The input DEM file.
+    input_image : The input image file.
+    output_image : The output image with DEM data.
+
+    Returns
+    -------
+    output_image: The output image basecd on the dem file and the input image.
+
+    '''
+    gdal.UseExceptions()
+
+    warp_options = gdal.WarpOptions(format="GTiff", dstSRS="EPSG:4326", resampleAlg="bilinear")
+
+    ds = gdal.Warp(output_image, input_image, options=warp_options)
+    if ds is None:
+        raise RuntimeError("GDAL failed to create the output image.")
+    ds = None  
+    
+    print(f"Orthorectified image saved to: {output_image}")
+    
+    
+    return output_image
+
+
+def main():
+    # Create output folder if it does not exist
+    os.makedirs(output_folder, exist_ok=True)
+    
+    # Generate DEM mosaic
+    merged_dem = mosaic(filepath)
+    
+    # Find watershed GeoPackages
+    watersheds = glob.glob(
+        "C:/Users/samga/GEOM4009/Water/Polygons/*.gpkg"
+    )
+    
+    if not watersheds:
+        raise FileNotFoundError("No watershed files found.")
+    
+    # Select an individual watershed
+    aoi = watersheds[0]
+    
+    print("Selected watershed:", aoi)
+    
+    # Clip mosaic using watershed polygon
+    clipped_dem = clip_image(merged_dem, aoi)
+    
+    # Orthorectify satellite image
+    ortho_output = os.path.join(
+        output_folder,
+        "orthorectified.tif"
+    )
+    
+    input_image = "C:/Users/samga/GEOM4009/Water/composite.tif"
+    
+    orthoimage(
+        clipped_dem,
+        input_image,
+        ortho_output
+    )
+
+if __name__ == '__main__':
+    main()
+
+
 
 def search_scenes(
     aoi,
