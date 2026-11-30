@@ -253,48 +253,6 @@ def orthoimage(dem_file, input_image, output_image):
     return output_image
 
 
-def main():
-    # Create output folder if it does not exist
-    os.makedirs(output_folder, exist_ok=True)
-    
-    # Generate DEM mosaic
-    merged_dem = mosaic(filepath)
-    
-    # Find watershed GeoPackages
-    watersheds = glob.glob(
-        "C:/Users/samga/GEOM4009/Water/Polygons/*.gpkg"
-    )
-    
-    if not watersheds:
-        raise FileNotFoundError("No watershed files found.")
-    
-    # Select an individual watershed
-    aoi = watersheds[0]
-    
-    print("Selected watershed:", aoi)
-    
-    # Clip mosaic using watershed polygon
-    clipped_dem = clip_image(merged_dem, aoi)
-    
-    # Orthorectify satellite image
-    ortho_output = os.path.join(
-        output_folder,
-        "orthorectified.tif"
-    )
-    
-    input_image = "C:/Users/samga/GEOM4009/Water/composite.tif"
-    
-    orthoimage(
-        clipped_dem,
-        input_image,
-        ortho_output
-    )
-
-if __name__ == '__main__':
-    main()
-
-
-
 def search_scenes(
     aoi,
     start_date,
@@ -1300,6 +1258,42 @@ def main():
     print("Results:", results)
 
     return results
+
+     # Create output folder if it does not exist
+    os.makedirs(output_folder, exist_ok=True)
+    
+    # Generate DEM mosaic
+    merged_dem = mosaic(filepath)
+    
+    # Find watershed GeoPackages
+    watersheds = glob.glob(
+        "C:/Users/samga/GEOM4009/Water/Polygons/*.gpkg"
+    )
+    
+    if not watersheds:
+        raise FileNotFoundError("No watershed files found.")
+    
+    # Select an individual watershed
+    aoi = watersheds[0]
+    
+    print("Selected watershed:", aoi)
+    
+    # Clip mosaic using watershed polygon
+    clipped_dem = clip_image(merged_dem, aoi)
+    
+    # Orthorectify satellite image
+    ortho_output = os.path.join(
+        output_folder,
+        "orthorectified.tif"
+    )
+    
+    input_image = "C:/Users/samga/GEOM4009/Water/composite.tif"
+    
+    orthoimage(
+        clipped_dem,
+        input_image,
+        ortho_output
+    )
 
 
 # ----------------------------------------------------------
