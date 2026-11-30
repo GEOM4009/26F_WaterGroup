@@ -625,6 +625,9 @@ def stream_gen(wkdir, dem_file, threshold):
     Processes preprocessed DEM to create stream network and other intermediate outputs.
     Outputs are saved to wkdir
 
+    Code inspired by whitebox workflow documentation:
+        https://www.whiteboxgeo.com/manuals/api/python/spatial-hydrology.html
+
     Author: Stella
 
     Parameters
