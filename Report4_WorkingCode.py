@@ -11,9 +11,9 @@ When run at the command line the config file must be pointed to as a required in
 
 Created on Fri Nov 27 13:17:52 2026
 
-@authors: malcolmsmithrobson, Stella McTaggart, Charles Pianosi, Samuel Galazka
+@authors: Malcolm Smith Robson, Stella McTaggart, Charles Pianosi, Samuel Galazka
 
-Version 1
+Version 2
 """
 
 """
@@ -232,7 +232,10 @@ def clip_image(file, aoi, output_folder):
 
     """
 
-    boundary = gpd.read_file(aoi)
+    if isinstance(aoi, gpd.GeoDataFrame):
+        boundary = aoi.copy()
+    else:
+        boundary = gpd.read_file(aoi)
 
     if boundary.empty:
         raise ValueError("The AOI contains no geometries.")
@@ -240,8 +243,7 @@ def clip_image(file, aoi, output_folder):
     with rio.open(file) as src:
         if boundary.crs != src.crs:
             boundary = boundary.to_crs(src.crs)
-
-        out_image, out_transform = mask(src, boundary.geometry, crop=True)
+        out_image, out_transform = mask(src, boundary.geometry, crop=True, nodata=-32767)
         out_meta = src.meta.copy()
 
     out_meta.update(
@@ -257,8 +259,7 @@ def clip_image(file, aoi, output_folder):
     os.makedirs(output_folder, exist_ok=True)
 
     output_path = os.path.join(output_folder, "clipped_dem.tif")
-
-    with rio.open("clipped_dem.tif", "w", **out_meta) as dest:
+    with rio.open(output_path, "w", **out_meta) as dest:
         dest.write(out_image)
 
     print(f"File saved to: {output_path}")
@@ -644,6 +645,7 @@ def stream_gen(wkdir, dem_file, threshold):
 
     # creating whitebox environment
     wbe = wbw.WbEnvironment()
+    wbe.working_directory = wkdir
 
     # creating whitebox toolbox env so I can use the olympic smoothing tool
     wbt = whitebox.WhiteboxTools()
@@ -1056,7 +1058,8 @@ def getconfig(cfg_path):
         directory = config.get("Dir", "directory")
         threshold = config.get("Hydro", "flow_accum_threshold")
         # this should not be necessary once Samuel's code is added
-        dem_name = config.get("Input", "dem_file")
+        dem_name = config.get("Input", "dem_file", Fallback="") # fallback allows the user to use a dir containing the dems instesd of just the dem
+        dem_tiles_directory = config.get("Input", "dem_tiles_directory", fallback="")
 
         # AOI settings
         aoi_definition = {
@@ -1133,6 +1136,8 @@ def getconfig(cfg_path):
         # Charlie
         aoi_definition,
         watershed_files,
+        # Samuel
+        dem_tiles_directory,
     )
 
 
@@ -1361,14 +1366,25 @@ def main():
         run_planet,
         run_hydro,
         aoi_definition,
-        watershed_files,
+        watershed_files, 
+        dem_tiles_directory,
     ) = getconfig(configfile)
 
     # Prepare working directory
 
-    directory = str(
-        (Path(configfile).resolve().parent / Path(directory).expanduser()).resolve()
-    )
+    directory = (
+    Path(configfile).resolve().parent / Path(directory).expanduser()
+    ).resolve()
+
+    directory.mkdir(parents=True, exist_ok=True)
+
+    run_id = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+
+    print("\n=== WheresMyWater ===")
+    print("Working directory:", directory)
+    # -------------------------------------------------------
+    # Charles' AOI selection
+    # -------------------------------------------------------
 
     aoi = aoi_selector(
         aoi_definition["xmin"],
@@ -1379,9 +1395,22 @@ def main():
     )
 
     # Find watersheds intersecting the AOI
+    watershed_input = (
+        directory / watershed_files["input_directory"]
+    ).resolve()
+
+    watershed_output = (
+        directory / watershed_files["output_directory"] / run_id
+    ).resolve()
+
     selected_watersheds = select_watersheds(
-        aoi, watershed_files["input_directory"], watershed_files["output_directory"]
+        aoi,
+        watershed_input,
+        watershed_output
     )
+
+    if not selected_watersheds:
+        raise ValueError("No watersheds intersect the AOI.")
 
     print("Selected watersheds:", selected_watersheds)
 
@@ -1394,17 +1423,60 @@ def main():
 
     imagery_files = []
     hydro_outputs = {}
+    
+    # ------------------------------------------------------
+    # Samuel's DEM component
+    # ------------------------------------------------------
+
+    if run_hydro:
+
+        print("\nStarting DEM preparation...")
+
+        dem_output = directory / "hydrology_work" / run_id
+        dem_output.mkdir(parents=True, exist_ok=True)
+
+        # Mosaic DEM tiles if a tile directory is supplied
+        if dem_tiles_directory:
+
+            dem_input = directory / dem_tiles_directory
+
+            merged_dem = mosaic(
+                str(dem_input),
+                str(dem_output)
+            )
+
+        # Otherwise use an existing DEM
+        else:
+
+            if not dem_name:
+                raise ValueError("No DEM input specified.")
+
+            merged_dem = directory / dem_name
+
+            if not merged_dem.suffix:
+                merged_dem = merged_dem.with_suffix(".tif")
+
+        if not Path(merged_dem).is_file():
+            raise FileNotFoundError(merged_dem)
+
+        # Clip the DEM using Charles's AOI
+        clipped_dem = clip_image(
+            str(merged_dem),
+            aoi,
+            str(dem_output)
+        )
+
+        print("DEM preparation completed.")
 
     # ------------------------------------------------------
     # Stella's hydrological processing component
     # ------------------------------------------------------
-    # put this before my stuff so that if it fails, it does not consume planet quota
     if run_hydro:
         print("\nStarting hydrological processing...")
 
-        dem_path = Path(directory) / f"{dem_name}.tif"
-        if not dem_path.is_file():
-            raise FileNotFoundError(dem_path)
+        dem_path = Path(clipped_dem)
+        dem_name = dem_path.stem
+        hydro_directory = str(dem_path.parent)
 
         original_directory = os.getcwd()
 
@@ -1461,13 +1533,14 @@ def main():
 
     orthoimage(clipped_dem, input_image, ortho_output)
 
+
     # ------------------------------------------------------
     # Combined outputs
     # ------------------------------------------------------
 
     results = {"imagery_files": imagery_files, "hydrology": hydro_outputs}
 
-    final_directory = Path(directory) / "Final_Outputs"
+    final_directory = Path(directory) / "Final_Outputs" / run_id
 
     final_outputs = output_downloader(
         final_directory, selected_watersheds, hydro_outputs, imagery_files
@@ -1476,7 +1549,7 @@ def main():
     print("\n=== WheresMyWater Finished ===")
     print("Results:", results)
 
-    return results
+    return final_outputs
 
 
 # ----------------------------------------------------------
