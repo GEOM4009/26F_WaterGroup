@@ -157,61 +157,60 @@ input_image = os.path.join(project_folder, "composite.tif")
 
 
 def mosaic(filepath, output_folder):
-    '''
-    
+    """
+
     Parameters
     ----------
     filepath : The fileparth of the DEMs.
     output_folder: The output folder of the mosaicked DEM
-    Note that you should ensure all the files in the filepath are DEMs. 
+    Note that you should ensure all the files in the filepath are DEMs.
 
     Returns
     -------
     ouput_path: the output filepath.
 
-    '''
+    """
     dems = glob.glob(os.path.join(filepath, "*.tif"))
-    
+
     if not dems:
         raise FileNotFoundError("No DEM files found.")
-    
-    os.makedirs(output_folder, exist_ok = True)
-    
+
+    os.makedirs(output_folder, exist_ok=True)
+
     try:
         src_files_to_mosaic = []
         for file in dems:
             src = rio.open(file)
             src_files_to_mosaic.append(src)
-            
-        mosaic, output = merge(src_files_to_mosaic)
-    
-        out_meta = src_files_to_mosaic[0].meta.copy()
-        out_meta.update({
-            "height": mosaic.shape[1],
-            "width": mosaic.shape[2],
-            "transform": output,
-            "nodata": -32767
-        })
 
-    
-        output_path = os.path.join(
-        output_folder,
-        "merged_dem.tif"
-    )
+        mosaic, output = merge(src_files_to_mosaic)
+
+        out_meta = src_files_to_mosaic[0].meta.copy()
+        out_meta.update(
+            {
+                "height": mosaic.shape[1],
+                "width": mosaic.shape[2],
+                "transform": output,
+                "nodata": -32767,
+            }
+        )
+
+        output_path = os.path.join(output_folder, "merged_dem.tif")
         with rio.open(output_path, "w", **out_meta) as dest:
             dest.write(mosaic)
     finally:
         for src in src_files_to_mosaic:
             src.close()
-        
+
     print("Saved:", output_path)
     print("Exists:", os.path.exists(output_path))
-    
+
     return output_path
 
+
 def clip_image(file, aoi, output_folder):
-    '''
-    
+    """
+
     Parameters
     ----------
     file : The DEM File.
@@ -221,37 +220,44 @@ def clip_image(file, aoi, output_folder):
     -------
     out_image: The clipped output image
 
-    ''' 
-    
+    """
+
     boundary = gpd.read_file(aoi)
-    
+
     if boundary.empty:
         raise ValueError("The AOI contains no geometries.")
 
     with rio.open(file) as src:
         if boundary.crs != src.crs:
             boundary = boundary.to_crs(src.crs)
-    
+
         out_image, out_transform = mask(src, boundary.geometry, crop=True)
         out_meta = src.meta.copy()
 
-    out_meta.update({"driver": "GTiff","height": out_image.shape[1],"width": out_image.shape[2],"transform": out_transform, "nodata": -32767})
-    
+    out_meta.update(
+        {
+            "driver": "GTiff",
+            "height": out_image.shape[1],
+            "width": out_image.shape[2],
+            "transform": out_transform,
+            "nodata": -32767,
+        }
+    )
+
     os.makedirs(output_folder, exist_ok=True)
-    
+
     output_path = os.path.join(output_folder, "clipped_dem.tif")
-    
+
     with rio.open("clipped_dem.tif", "w", **out_meta) as dest:
         dest.write(out_image)
-        
+
     print(f"File saved to: {output_path}")
-        
+
     return output_path
 
 
-
 def orthoimage(dem_file, input_image, output_image):
-    '''
+    """
 
     Parameters
     ----------
@@ -263,21 +269,21 @@ def orthoimage(dem_file, input_image, output_image):
     -------
     output_image: The output image basecd on the dem file and the input image.
 
-    '''
+    """
     gdal.UseExceptions()
 
-    warp_options = gdal.WarpOptions(format="GTiff", dstSRS="EPSG:4326", resampleAlg="bilinear")
+    warp_options = gdal.WarpOptions(
+        format="GTiff", dstSRS="EPSG:4326", resampleAlg="bilinear"
+    )
 
     ds = gdal.Warp(output_image, input_image, options=warp_options)
     if ds is None:
         raise RuntimeError("GDAL failed to create the output image.")
-    ds = None  
-    
-    print(f"Orthorectified image saved to: {output_image}")
-    
-    
-    return output_image
+    ds = None
 
+    print(f"Orthorectified image saved to: {output_image}")
+
+    return output_image
 
 
 def search_scenes(
@@ -298,6 +304,8 @@ def search_scenes(
 
     Cloud cover must be a fraction:
     0.05 = 5 percent.
+
+    Author: Malcolm
     """
 
     start = datetime.combine(
@@ -376,6 +384,8 @@ def check_aoi_coverage(aoi, scenes):
     Calculate approximate AOI footprint coverage.
 
     This is not the percentage of cloud-free imagery.
+
+    Author: Malcolm
     """
 
     if not scenes:
@@ -396,7 +406,10 @@ def check_aoi_coverage(aoi, scenes):
 def order_composite(
     aoi, scenes, out_dir, product_bundle="analytic_sr_udm2", dry_run=True, api_key=None
 ):
-    """Preview or download a clipped Planet mosaic."""
+    """Preview or download a clipped Planet mosaic.
+
+    Author: Malcolm
+    """
 
     if not scenes:
         raise ValueError("No scenes selected.")
@@ -505,7 +518,10 @@ def order_composite(
 
 
 def optional_number(value):
-    """Convert optional config inputs into numbers."""
+    """Convert optional config inputs into numbers.
+
+    Author: Malcolm
+    """
 
     if value.strip() == "":
         return None
@@ -514,7 +530,10 @@ def optional_number(value):
 
 
 def optional_azimuth(value):
-    """Convert an azimuth input into a range."""
+    """Convert an azimuth input into a range.
+
+    Author: Malcolm
+    """
 
     if value.strip() == "":
         return None
@@ -543,6 +562,8 @@ def proc_dem(dem_name, wkdir):
 
     Specifically it changes the Predictor of the raster and reprojects it to
     EPSG: 3578
+
+    Author: Stella
 
     Parameters
     ----------
@@ -588,12 +609,15 @@ def proc_dem(dem_name, wkdir):
 
 def stream_gen(wkdir, dem_file, threshold):
     """
-    Processes DEM to create stream network and other intermediate outputs.
+    Processes preprocessed DEM to create stream network and other intermediate outputs.
+    Outputs are saved to wkdir
+
+    Author: Stella
 
     Parameters
     ----------
     dem_file : str
-        Name of the fixed DEM file not including the .tif ending
+        Name of the preprocessed DEM file, not including the .tif ending
     threshold : int or float
         Flow accumulation threshold in number of cells.
 
@@ -1166,7 +1190,10 @@ def AOI_query_time(crs="EPSG:3579"):
 
 
 def main():
-    """Run the combined WheresMyWater tool."""
+    """Run the combined WheresMyWater tool.
+
+    Authors: Malcolm, Stella, Samuel, Charles
+    """
 
     # Getting parameters from config file
 
@@ -1269,33 +1296,28 @@ def main():
         imagery_files = planet_imagery(aoi, planet_settings, directory) or []
         print("Planet imagery component finished.")
 
-    #-------------------------------------------------------
-    #Samuel's DEM component
-    #-------------------------------------------------------
+    # -------------------------------------------------------
+    # Samuel's DEM component
+    # -------------------------------------------------------
 
     os.makedirs(output_folder, exist_ok=True)
-    
 
     merged_dem = mosaic(dem_folder, output_folder)
-    
+
     watersheds = glob.glob(os.path.join(polygon_folder, "*.gpkg"))
-    
+
     if not watersheds:
         raise FileNotFoundError("No watershed files found.")
 
     aoi = watersheds[0]
-    
+
     print("Selected watershed:", aoi)
 
     clipped_dem = clip_image(merged_dem, aoi, output_folder)
 
     ortho_output = os.path.join(output_folder, "orthorectified.tif")
-    
-    orthoimage(
-        clipped_dem,
-        input_image,
-        ortho_output
-    )
+
+    orthoimage(clipped_dem, input_image, ortho_output)
 
     # ------------------------------------------------------
     # Combined outputs
