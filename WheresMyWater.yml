@@ -1,0 +1,25 @@
+name: wmw
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python
+  - numpy
+  - matplotlib
+  - pandas
+  - fiona
+  - shapely
+  - geopandas>=1.0
+  - geojson
+  - rasterio
+  - spyder
+  - config
+  - whitebox
+  - gdal
+  
+
+  - pip
+  - pip:
+    - planet
+    - whitebox-workflows
