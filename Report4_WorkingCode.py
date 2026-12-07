@@ -43,12 +43,12 @@ from datetime import date, datetime, timedelta, timezone
 from getpass import getpass
 from pathlib import Path
 
-from planet import Auth, Session, data_filter, order_request
+from planet import Auth, Session, data_filter, order_request, reporting
 import geopandas as gpd
 from shapely.geometry import shape, mapping, box
 from shapely.ops import unary_union
 
-import whitebox_workflows as wbw
+# import whitebox_workflows as wbw
 from osgeo import gdal
 import os
 
@@ -243,7 +243,9 @@ def clip_image(file, aoi, output_folder):
     with rio.open(file) as src:
         if boundary.crs != src.crs:
             boundary = boundary.to_crs(src.crs)
-        out_image, out_transform = mask(src, boundary.geometry, crop=True, nodata=-32767)
+        out_image, out_transform = mask(
+            src, boundary.geometry, crop=True, nodata=-32767
+        )
         out_meta = src.meta.copy()
 
     out_meta.update(
@@ -471,19 +473,19 @@ def order_composite(
 
             client = session.client("orders")
 
-            # Actually submit the order
+            # Actually submit the order and display processing progress
             print("\nSubmitting order to Planet...")
-            order = await client.create_order(request)
 
-            order_id = order["id"]
+            with reporting.StateBar(state="creating") as bar:
 
-            print("Order ID:", order_id)
-            print("Waiting for Planet to process imagery...")
+                order = await client.create_order(request)
+                order_id = order["id"]
 
-            # Cool status display
-            state = await client.wait(
-                order_id, delay=10, max_attempts=360, callback=print
-            )
+                bar.update(state="created", order_id=order_id)
+
+                state = await client.wait(
+                    order_id, delay=10, max_attempts=360, callback=bar.update_state
+                )
 
             print("Final order status:", state)
 
@@ -720,8 +722,8 @@ def stream_gen(wkdir, dem_file, threshold):
 # Charles
 # -----------------------------------------------------------
 
-def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
 
+def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
     """
     SUMMARY.
 
@@ -743,7 +745,7 @@ def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
     Returns
     -------
     A defined bounding box
-    
+
     Author: Charles
     """
 
@@ -776,7 +778,7 @@ def find_watershed_files(directory):
     -------
     Dictionary where keys are watershed names,
     and values are their corresponding file paths.
-    
+
     Author: Charles
     """
 
@@ -826,7 +828,7 @@ def shedfinder(aoi, watersheds):
     ------
     ValueError
     If the AOI or watershed gpkg file is not projected
-    
+
     Author: Charles
     """
 
@@ -880,7 +882,7 @@ def watershedfiler(intersections, desired_output_directory):
     ------
     ValueError
     If the AOI or watershed gpkg file is not projected
-    
+
     Author: Charles
     """
 
@@ -911,7 +913,7 @@ def select_watersheds(aoi, input_directory, output_directory):
     """
     Select and save all the watershed features which intersect the AOI.
 
-    Calls on the other functions to select intersecting watersheds and save 
+    Calls on the other functions to select intersecting watersheds and save
     them into an output directory.
 
     Author: Charles
@@ -943,7 +945,7 @@ def select_watersheds(aoi, input_directory, output_directory):
 
     ValueError
         If a watershed is not projected
-    
+
     Author: Charles
     """
     watersheds = find_watershed_files(input_directory)
@@ -963,7 +965,7 @@ def output_downloader(
     output directory.
 
     This function collects the outputs produced throughout the code.
-    Files are copied into separate subdirectories so that they are 
+    Files are copied into separate subdirectories so that they are
     automatically organized into a partitioned data structure!
 
     Author: Charles
@@ -1001,7 +1003,7 @@ def output_downloader(
     ------
     FileNotFoundError
         If one of the hydrological rasters or vectors is nonexistent.
-        
+
     Author: Charles
     """
 
@@ -1098,7 +1100,9 @@ def getconfig(cfg_path):
         directory = config.get("Dir", "directory")
         threshold = config.get("Hydro", "flow_accum_threshold")
         # this should not be necessary once Samuel's code is added
-        dem_name = config.get("Input", "dem_file", fallback="") # fallback allows the user to use a dir containing the dems instesd of just the dem
+        dem_name = config.get(
+            "Input", "dem_file", fallback=""
+        )  # fallback allows the user to use a dir containing the dems instesd of just the dem
         dem_tiles_directory = config.get("Input", "dem_tiles_directory", fallback="")
 
         # AOI settings
@@ -1357,7 +1361,7 @@ def AOI_query_time(crs="EPSG:3579"):
     """
 
     Prompts the user to define minimum and maximum x and y coordinates to
-    define the bounding box. These coordinates will be used to create the 
+    define the bounding box. These coordinates will be used to create the
     AOI shapefile.
 
     Parameters
@@ -1370,13 +1374,13 @@ def AOI_query_time(crs="EPSG:3579"):
     -------
     geopandas.GeoDataFrame
         GeoDataFrame containing the desired AOI as a polygon.
-        
+
     Raises
     ------
     ValueError
         If the entered coordinates cannot be converted to
         numerical values or if the bounding coordinates are invalid.
-        
+
     Prompt the user to select their AOI bounding-box coordinates.
 
     Author: Charles
@@ -1428,14 +1432,14 @@ def main():
         run_planet,
         run_hydro,
         aoi_definition,
-        watershed_files, 
+        watershed_files,
         dem_tiles_directory,
     ) = getconfig(configfile)
 
     # Prepare working directory
 
     directory = (
-    Path(configfile).resolve().parent / Path(directory).expanduser()
+        Path(configfile).resolve().parent / Path(directory).expanduser()
     ).resolve()
 
     directory.mkdir(parents=True, exist_ok=True)
@@ -1457,19 +1461,13 @@ def main():
     )
 
     # Find watersheds intersecting the AOI
-    watershed_input = (
-        directory / watershed_files["input_directory"]
-    ).resolve()
+    watershed_input = (directory / watershed_files["input_directory"]).resolve()
 
     watershed_output = (
         directory / watershed_files["output_directory"] / run_id
     ).resolve()
 
-    selected_watersheds = select_watersheds(
-        aoi,
-        watershed_input,
-        watershed_output
-    )
+    selected_watersheds = select_watersheds(aoi, watershed_input, watershed_output)
 
     if not selected_watersheds:
         raise ValueError("No watersheds intersect the AOI.")
@@ -1485,7 +1483,7 @@ def main():
 
     imagery_files = []
     hydro_outputs = {}
-    
+
     # ------------------------------------------------------
     # Samuel's DEM component
     # ------------------------------------------------------
@@ -1502,10 +1500,7 @@ def main():
 
             dem_input = directory / dem_tiles_directory
 
-            merged_dem = mosaic(
-                str(dem_input),
-                str(dem_output)
-            )
+            merged_dem = mosaic(str(dem_input), str(dem_output))
 
         # Otherwise use an existing DEM
         else:
@@ -1522,11 +1517,7 @@ def main():
             raise FileNotFoundError(merged_dem)
 
         # Clip the DEM using Charles's AOI
-        clipped_dem = clip_image(
-            str(merged_dem),
-            aoi,
-            str(dem_output)
-        )
+        clipped_dem = clip_image(str(merged_dem), aoi, str(dem_output))
 
         print("DEM preparation completed.")
 
@@ -1571,7 +1562,6 @@ def main():
         print("\nStarting Planet imagery component...")
         imagery_files = planet_imagery(aoi, planet_settings, directory) or []
         print("Planet imagery component finished.")
-
 
     # ------------------------------------------------------
     # Combined outputs
