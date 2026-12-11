@@ -69,7 +69,8 @@ ITEM_TYPE = "PSScene"
 
 
 def _run(coro):
-    """Run asynchronous Planet code safely in Spyder.
+    """
+    Run asynchronous Planet code safely in Spyder.
 
     Author: Malcolm
     """
@@ -313,8 +314,7 @@ def search_scenes(
     api_key=None,
     max_view_angle=None,
     satellite_azimuth_range=None,
-    min_sun_elevation=None,
-):
+    min_sun_elevation=None,):
     """
     Search for PlanetScope scenes.
 
