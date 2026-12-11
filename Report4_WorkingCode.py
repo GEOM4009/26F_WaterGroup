@@ -738,7 +738,7 @@ def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
     ymax : Int or float
         The maximum y-coordinate of the bounding box
     crs : String, optional
-        The projection desired. The default is "EPSG:3579".
+        The projection desired. The default is "EPSG:3578".
 
     Author: Charles
 
@@ -1111,7 +1111,7 @@ def getconfig(cfg_path):
             "ymin": config.getfloat("AOI", "ymin"),
             "xmax": config.getfloat("AOI", "xmax"),
             "ymax": config.getfloat("AOI", "ymax"),
-            "crs": config.get("AOI", "crs", fallback="EPSG:3579"),
+            "crs": config.get("AOI", "crs", fallback="EPSG:3578"),
         }
 
         # Watershed files used for the processing
@@ -1351,56 +1351,9 @@ def planet_imagery(aoi, planet_settings, directory):
         print("Check your Planet account before retrying.")
         raise
 
-
 # ==========================================================
 # Main Program - Combined Group Components
 # ==========================================================
-
-
-def AOI_query_time(crs="EPSG:3579"):
-    """
-
-    Prompts the user to define minimum and maximum x and y coordinates to
-    define the bounding box. These coordinates will be used to create the
-    AOI shapefile.
-
-    Parameters
-    ----------
-    crs : str, optional
-        Coordinate reference system used for the AOI bounding
-        coordinates. Defaults to "EPSG:3578".
-
-    Returns
-    -------
-    geopandas.GeoDataFrame
-        GeoDataFrame containing the desired AOI as a polygon.
-
-    Raises
-    ------
-    ValueError
-        If the entered coordinates cannot be converted to
-        numerical values or if the bounding coordinates are invalid.
-
-    Prompt the user to select their AOI bounding-box coordinates.
-
-    Author: Charles
-    """
-
-    print("\n=== Please define your area of interest (AOI) ===")
-    print("Enter AOI bounding coordinates")
-    print(f"Coordinate system: {crs}")
-
-    xmin = float(input("Minimum X-coordinate (xmin): "))
-    ymin = float(input("Minimum Y-coordinate (ymin): "))
-    xmax = float(input("Maximum X-coordinate (xmax): "))
-    ymax = float(input("Maximum Y-coordinate (ymax): "))
-
-    aoi = aoi_selector(xmin, ymin, xmax, ymax, crs)
-
-    print("\nAOI successfully created.")
-
-    return aoi
-
 
 def main():
     """Run the combined WheresMyWater tool.
