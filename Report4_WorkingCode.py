@@ -314,7 +314,8 @@ def search_scenes(
     api_key=None,
     max_view_angle=None,
     satellite_azimuth_range=None,
-    min_sun_elevation=None,):
+    min_sun_elevation=None,
+):
     """
     Search for PlanetScope scenes.
 
@@ -1189,7 +1190,8 @@ def getconfig(cfg_path):
 # Planetimaginator3000 function (used to be my main function)
 # ===========================================================
 def planet_imagery(aoi, planet_settings, directory):
-    """Run Planet imagery search using configuration inputs.
+    """
+    Run Planet imagery search using configuration inputs.
 
     Author: Malcolm
     """
@@ -1351,9 +1353,11 @@ def planet_imagery(aoi, planet_settings, directory):
         print("Check your Planet account before retrying.")
         raise
 
+
 # ==========================================================
 # Main Program - Combined Group Components
 # ==========================================================
+
 
 def main():
     """Run the combined WheresMyWater tool.
