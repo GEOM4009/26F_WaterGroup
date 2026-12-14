@@ -16,25 +16,6 @@ Created on Fri Nov 27 13:17:52 2026
 Version 2
 """
 
-"""
-Planet Imagery Finder
-
-Malcolm Smith Robson
-Code developed based on Planet.com API tutorials, Reddit, and chatgpt
-
-
-Public API (all synchronous, safe to call from Spyder/IPython):
-    normalize_aoi
-    search_scenes
-    check_aoi_coverage
-    ask_number
-    ask_azimuth
-    ask_date
-    
-Search PlanetScope imagery, check AOI coverage,
-and optionally order a mosaic clipped to the AOI.
-"""
-
 import asyncio
 import json
 import threading
@@ -61,99 +42,11 @@ import rasterio as rio
 from rasterio import merge, mask
 import glob
 
-ITEM_TYPE = "PSScene"
-
-# ----------------------------------------------------------
-# Helpers - Switched around the structure a bit (thanks reddit)
-# ----------------------------------------------------------
-
-
-def _run(coro):
-    """
-    Run asynchronous Planet code safely in Spyder.
-
-    Author: Malcolm
-    """
-
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return asyncio.run(coro)
-
-    result = {}
-
-    def worker():
-        try:
-            result["value"] = asyncio.run(coro)
-        except Exception as error:
-            result["error"] = error
-
-    thread = threading.Thread(target=worker)
-    thread.start()
-    thread.join()
-
-    if "error" in result:
-        raise result["error"]
-
-    return result["value"]
-
-
-# ---------------------------------------------------------
-# AOI reformatter (now with Charles input capabilities)
-# ---------------------------------------------------------
-def normalize_aoi(aoi):
-    """
-    Convert Charles's GeoDataFrame into a GeoJSON polygon.
-
-    Also accepts a GeoJSON file or an existing polygon.
-    Planet requires coordinates in EPSG:4326.
-
-    Author: Malcolm
-    """
-
-    # I changed this a bunch to accept chuck's aoi
-    if isinstance(aoi, gpd.GeoDataFrame):
-
-        if aoi.empty:
-            raise ValueError("The AOI GeoDataFrame is empty.")
-
-        if aoi.crs is None:
-            raise ValueError("The AOI has no defined CRS.")
-
-        # Convert to WGS84 for the Planet API
-        aoi = aoi.to_crs(epsg=4326)
-
-        # Combine all geometries into one AOI
-        polygon = unary_union(aoi.geometry.dropna())
-
-        aoi = mapping(polygon)
-
-    # Check polygon type
-    if aoi.get("type") not in ("Polygon", "MultiPolygon"):
-        raise ValueError("AOI must be a polygon.")
-
-    # Check polygon validity
-    if shape(aoi).is_empty or not shape(aoi).is_valid:
-        raise ValueError("AOI polygon is invalid.")
-
-    return aoi
-
-
-# ----------------------------------------------------------
-# Planet Searcher Function
-# ----------------------------------------------------------
-
-
+# %% Samuel
 # -----------------------------------------------------------
 # DEM Functions (Samuel)
 # -----------------------------------------------------------
-import os
-import rasterio as rio
-from rasterio.merge import merge
-from rasterio.mask import mask
-import glob
-from osgeo import gdal
-import geopandas as gpd
+
 
 project_folder = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 dem_folder = os.path.join(project_folder, "DEM Tiles")
@@ -164,10 +57,11 @@ input_image = os.path.join(project_folder, "composite.tif")
 
 def mosaic(filepath, output_folder):
     """
+    Mosaics DEM tiles in a specified folder
 
     Parameters
     ----------
-    filepath : The fileparth of the DEMs.
+    filepath : The filepath of the DEMs.
     output_folder: The output folder of the mosaicked DEM
     Note that you should ensure all the files in the filepath are DEMs.
 
@@ -284,7 +178,7 @@ def orthoimage(dem_file, input_image, output_image):
 
     Returns
     -------
-    output_image: The output image basecd on the dem file and the input image.
+    output_image: The output image based on the dem file and the input image.
 
     """
     gdal.UseExceptions()
@@ -301,6 +195,104 @@ def orthoimage(dem_file, input_image, output_image):
     print(f"Orthorectified image saved to: {output_image}")
 
     return output_image
+
+
+# %% Malcolm
+"""
+Planet Imagery Finder
+
+Malcolm Smith Robson
+Code developed based on Planet.com API tutorials, Reddit, and chatgpt
+
+
+Public API (all synchronous, safe to call from Spyder/IPython):
+    normalize_aoi
+    search_scenes
+    check_aoi_coverage
+    ask_number
+    ask_azimuth
+    ask_date
+    
+Search PlanetScope imagery, check AOI coverage,
+and optionally order a mosaic clipped to the AOI.
+"""
+
+ITEM_TYPE = "PSScene"
+
+# ----------------------------------------------------------
+# Helpers - Switched around the structure a bit (thanks reddit)
+# ----------------------------------------------------------
+
+
+def _run(coro):
+    """
+    Run asynchronous Planet code safely in Spyder.
+
+    Author: Malcolm
+    """
+
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+
+    result = {}
+
+    def worker():
+        try:
+            result["value"] = asyncio.run(coro)
+        except Exception as error:
+            result["error"] = error
+
+    thread = threading.Thread(target=worker)
+    thread.start()
+    thread.join()
+
+    if "error" in result:
+        raise result["error"]
+
+    return result["value"]
+
+
+# ---------------------------------------------------------
+# AOI reformatter
+# ---------------------------------------------------------
+def normalize_aoi(aoi):
+    """
+    Convert Charles's GeoDataFrame into a GeoJSON polygon.
+
+    Also accepts a GeoJSON file or an existing polygon.
+    Planet requires coordinates in EPSG:4326.
+
+    Author: Malcolm
+    """
+
+    # I changed this a bunch to accept chuck's aoi
+    if isinstance(aoi, gpd.GeoDataFrame):
+
+        if aoi.empty:
+            raise ValueError("The AOI GeoDataFrame is empty.")
+
+        if aoi.crs is None:
+            raise ValueError("The AOI has no defined CRS.")
+
+        # Convert to WGS84 for the Planet API
+        aoi = aoi.to_crs(epsg=4326)
+
+        # Combine all geometries into one AOI
+        polygon = unary_union(aoi.geometry.dropna())
+
+        aoi = mapping(polygon)
+
+    # Check polygon type
+    if aoi.get("type") not in ("Polygon", "MultiPolygon"):
+        raise ValueError("AOI must be a polygon.")
+
+    # Check polygon validity
+    if shape(aoi).is_empty or not shape(aoi).is_valid:
+        raise ValueError("AOI polygon is invalid.")
+
+    return aoi
 
 
 def search_scenes(
@@ -563,12 +555,9 @@ def optional_azimuth(value):
     return low, high
 
 
-# ----------------------------------------------------------
-# Main Program - Actual interactable tool
-# ----------------------------------------------------------
+# %% Stella
 
 """
-Section done by Stella
 Hydrological processing
 """
 
@@ -609,13 +598,14 @@ def proc_dem(dem_name, wkdir):
         ],
     )
 
-    # the input file should be changed to output_path from the mosaic function
+    # creating fixed DEM
     gdal.Translate(
         f"{testing_dem_path}_fixed.tif",
         f"{testing_dem_path}.tif",
         options=translate,
     )
-    # warp put here for now, but should probably be moved to earlier function
+
+    # projecting fixed DEM to Yukon Albers (in case it is not yet)
     gdal.Warp(
         f"{testing_dem_path}_proj.tif",
         f"{testing_dem_path}_fixed.tif",
@@ -640,6 +630,8 @@ def stream_gen(wkdir, dem_file, threshold):
         Name of the preprocessed DEM file, not including the .tif ending
     threshold : int or float
         Flow accumulation threshold in number of cells.
+    wkdir : str
+        Absolute path of folder where outputs should be saved
 
     Returns
     -------
@@ -650,7 +642,7 @@ def stream_gen(wkdir, dem_file, threshold):
     wbe = wbw.WbEnvironment()
     wbe.working_directory = wkdir
 
-    # creating whitebox toolbox env so I can use the olympic smoothing tool
+    # creating whitebox toolbox env so the olympic smoothing tool can be used
     wbt = whitebox.WhiteboxTools()
 
     # wbt requires a working dir to put the outputs
@@ -665,7 +657,7 @@ def stream_gen(wkdir, dem_file, threshold):
     )
 
     # olympic smoothing filter to remove noise
-    # the filter size is rather arbitrary at this point
+    # the filter size is rather arbitrary at this point, could be experimented with
     wbt.olympic_filter(
         i="dem_nodata.tif", filterx=5, filtery=5, output="olympic_dem.tif"
     )
@@ -673,7 +665,7 @@ def stream_gen(wkdir, dem_file, threshold):
     # reading in output to wbe environment
     olympic_dem = wbe.read_raster("olympic_dem.tif")
 
-    # breached and then filled
+    # DEM depressions are breached and then filled
     # breach distance is currently the default shown in the whitbox documentation
     wbe.hydrology.depressions_storage.breach_depressions_least_cost(
         dem=olympic_dem,
@@ -682,7 +674,7 @@ def stream_gen(wkdir, dem_file, threshold):
         output="breached.tif",
     )
 
-    # reading in filled dem
+    # reading in breach and filled dem
     dem_filled = wbe.read_raster("breached.tif")
 
     # creating D8 flow direction
@@ -718,6 +710,7 @@ def stream_gen(wkdir, dem_file, threshold):
     )
 
 
+# %% Charles
 # -----------------------------------------------------------
 # AOI, watershed intersection, and output directory tools
 # Charles
@@ -747,7 +740,6 @@ def aoi_selector(xmin, ymin, xmax, ymax, crs="EPSG:3578"):
     -------
     A defined bounding box
 
-    Author: Charles
     """
 
     if xmin >= xmax or ymin >= ymax:
@@ -780,7 +772,6 @@ def find_watershed_files(directory):
     Dictionary where keys are watershed names,
     and values are their corresponding file paths.
 
-    Author: Charles
     """
 
     directory = Path(directory)
@@ -830,7 +821,6 @@ def shedfinder(aoi, watersheds):
     ValueError
     If the AOI or watershed gpkg file is not projected
 
-    Author: Charles
     """
 
     intersections = {}
@@ -884,7 +874,6 @@ def watershedfiler(intersections, desired_output_directory):
     ValueError
     If the AOI or watershed gpkg file is not projected
 
-    Author: Charles
     """
 
     output_directory = Path(desired_output_directory)
@@ -999,12 +988,11 @@ def watershed_mosaicker(selected_watersheds):
     watershed_boundary = unary_union(watershed_polygons)
 
     watershed_aoi = gpd.GeoDataFrame(
-        {"id": [1]},
-        geometry=[watershed_boundary],
-        crs="EPSG:3578"
+        {"id": [1]}, geometry=[watershed_boundary], crs="EPSG:3578"
     )
 
     return watershed_aoi
+
 
 def output_downloader(
     output_directory, selected_watersheds, hydrology_outputs, imagery_files
@@ -1053,7 +1041,6 @@ def output_downloader(
     FileNotFoundError
         If one of the hydrological rasters or vectors is nonexistent.
 
-    Author: Charles
     """
 
     output_directory = Path(output_directory)
@@ -1093,7 +1080,7 @@ def output_downloader(
             destination.write_bytes(source.read_bytes())
             final_hydro[name] = str(destination)
         else:
-            raise FileNotFoundError(f"No hydrological output file")
+            raise FileNotFoundError("No hydrological output file")
 
     output_files["hydrology"] = final_hydro
 
@@ -1115,6 +1102,9 @@ def output_downloader(
     output_files["imagery"] = output_imagery
 
     return output_files
+
+
+# %% Config function
 
 
 def getconfig(cfg_path):
@@ -1234,8 +1224,11 @@ def getconfig(cfg_path):
     )
 
 
+# %% Final Planet function
+
+
 # ===========================================================
-# Planetimaginator3000 function (used to be my main function)
+# Planetimaginator3000 function
 # ===========================================================
 def planet_imagery(aoi, planet_settings, directory):
     """
@@ -1402,6 +1395,7 @@ def planet_imagery(aoi, planet_settings, directory):
         raise
 
 
+# %% Main function
 # ==========================================================
 # Main Program - Combined Group Components
 # ==========================================================
@@ -1478,7 +1472,7 @@ def main():
         raise ValueError("No watersheds intersect the AOI.")
 
     print("Selected watersheds:", selected_watersheds)
-    
+
     watershed_aoi = watershed_mosaicker(selected_watersheds)
 
     print("Unified watershed polygon has been created")
