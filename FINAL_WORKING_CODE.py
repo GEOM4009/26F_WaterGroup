@@ -72,6 +72,9 @@ def mosaic(filepath, output_folder):
     ouput_path: the output filepath.
 
     """
+    from rasterio.merge import merge
+    from rasterio.mask import mask
+
     dems = glob.glob(os.path.join(filepath, "*.tif"))
 
     if not dems:
