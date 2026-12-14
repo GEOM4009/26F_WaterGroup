@@ -1837,7 +1837,7 @@ def main():
         )
 
         print("\nStarting Planet imagery component...")
-        imagery_files = planet_imagery(aoi_bbox_gdf, planet_settings, directory) or []
+        imagery_files = planet_imagery(aoi_bbox_gdf, planet_settings, directory) or [] # uses empty list if no scenes are found
         print("Planet imagery component finished.")
 
     # ------------------------------------------------------
