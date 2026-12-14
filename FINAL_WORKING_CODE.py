@@ -1566,9 +1566,13 @@ def main():
     # ------------------------------------------------------
 
     if run_planet:
+        watershed_aoi_bbox = box(*watershed_aoi.total_bounds)
+        aoi_bbox_gdf = gpd.GeoDataFrame(
+            geometry=[watershed_aoi_bbox], crs=watershed_aoi.crs
+        )
 
         print("\nStarting Planet imagery component...")
-        imagery_files = planet_imagery(watershed_aoi, planet_settings, directory) or []
+        imagery_files = planet_imagery(aoi_bbox_gdf, planet_settings, directory) or []
         print("Planet imagery component finished.")
 
     # ------------------------------------------------------
