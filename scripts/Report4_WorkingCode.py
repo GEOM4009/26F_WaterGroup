@@ -954,6 +954,54 @@ def select_watersheds(aoi, input_directory, output_directory):
 
     return selected_files
 
+def watershed_mosaicker(selected_watersheds):
+    """
+    Turn the selected watersheds into one polygon
+
+    Parameters
+    ----------
+    selected_watersheds : list
+        File paths to the watersheds GPKG files selected by the last tool.
+
+    Returns
+    -------
+    GeoDataFrame
+        Large watershed polygon
+    """
+
+    watershed_polygons = []
+
+    for filepath in selected_watersheds:
+
+        watershed = gpd.read_file(filepath)
+
+        if watershed.empty:
+            continue
+
+        if watershed.crs is None:
+            raise ValueError(f"Watershed has no CRS: {filepath}")
+
+        watershed = watershed.to_crs("EPSG:3578")
+
+        geometries = watershed.geometry.dropna()
+        geometries = geometries[~geometries.is_empty]
+
+        for geometry in geometries:
+            watershed_polygons.append(geometry)
+
+    if not watershed_polygons:
+        raise ValueError("No watersheds")
+
+    watershed_boundary = unary_union(watershed_polygons)
+
+    watershed_aoi = gpd.GeoDataFrame(
+        {"id": [1]},
+        geometry=[watershed_boundary],
+        crs="EPSG:3578"
+    )
+
+    return watershed_aoi
+
 
 def output_downloader(
     output_directory, selected_watersheds, hydrology_outputs, imagery_files
@@ -1475,6 +1523,10 @@ def main():
         raise ValueError("No watersheds intersect the AOI.")
 
     print("Selected watersheds:", selected_watersheds)
+    
+    watershed_aoi = watershed_mosaicker(selected_watersheds)
+
+    print("Unified watershed polygon has been created")
 
     threshold_int = int(threshold)
 
@@ -1524,7 +1576,7 @@ def main():
         # Clip the DEM using Charles's AOI
         clipped_dem = clip_image(
             str(merged_dem),
-            aoi,
+            watershed_aoi,
             str(dem_output)
         )
 
@@ -1569,7 +1621,7 @@ def main():
     if run_planet:
 
         print("\nStarting Planet imagery component...")
-        imagery_files = planet_imagery(aoi, planet_settings, directory) or []
+        imagery_files = planet_imagery(watershed_aoi, planet_settings, directory) or []
         print("Planet imagery component finished.")
 
 
