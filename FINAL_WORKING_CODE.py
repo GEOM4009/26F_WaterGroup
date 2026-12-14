@@ -1466,15 +1466,51 @@ def getconfig(cfg_path):
 # ===========================================================
 def planet_imagery(aoi, planet_settings, directory):
     """
-    Run Planet imagery search using configuration inputs.
+    Run the Planet imagery workflow using configuration settings.
+
+    Prompt for an API key, validate settings, search and rank scenes by
+    cloud cover, preview the composite order and optionally download it.
+
+    Parameters
+    ----------
+    aoi : geopandas.GeoDataFrame or dict
+        Watershed area of interest accepted by normalize_aoi.
+    planet_settings : dict
+        Parsed Planet configuration values: start and end dates; cloud
+        and min_cover percentages; view, sun_az, sat_az and sun_elev
+        filters in degrees (or None); quality flag; limit and count scene
+        limits; bundle name; output folder; and submit_order flag.
+    directory : str or pathlib.Path
+        Base working directory used to resolve the imagery output folder.
+
+    Returns
+    -------
+    list of pathlib.Path or None
+        Paths to downloaded imagery on success, an empty list for a
+        preview-only run, or None when no scenes meet the search criteria.
+
+    Raises
+    ------
+    ValueError
+        If the API key is missing, the AOI is invalid, or configuration
+        values fail validation.
+    KeyError
+        If a required configuration key is missing.
+    RuntimeError
+        If order processing fails as described in order_composite.
+
+    Notes
+    -----
+    The minimum footprint coverage filter is applied to each scene, not
+    only to the final composite. [8],[9]
 
     Author: Malcolm
     """
 
     print("\n=== WheresMyWater: Planet Imagery Finder ===")
 
-    # API key
-    api_key = getpass("Planet API key (hidden input): ").strip()
+    # API key entry
+    api_key = getpass("Planet API key: ").strip() # 
 
     if not api_key:
         raise ValueError("A Planet API key is required.")
@@ -1529,7 +1565,7 @@ def planet_imagery(aoi, planet_settings, directory):
     print("Imagery will be saved to:", output)
 
     # ------------------------------------------------------
-    # Search Planet API for real
+    # Search Planet API for real 
     # ------------------------------------------------------
 
     print("\nSearching Planet...")
@@ -1566,17 +1602,17 @@ def planet_imagery(aoi, planet_settings, directory):
 
     polygon = shape(aoi)
 
-    suitable = [
+    suitable = [ # keep al the scenes that meet the minimum footprint ceverage [7],10]
         scene
         for scene in scenes
         if (polygon.intersection(shape(scene["geometry"])).area / polygon.area * 100)
-        >= min_cover
+        >= min_cover # checks each scene individually (this checks each whole scene, not just the cloud free parts)
     ]
 
     # Select scenes with the lowest cloud cover first
-    suitable.sort(key=lambda x: x["properties"].get("cloud_cover", 1))
+    suitable.sort(key=lambda x: x["properties"].get("cloud_cover", 1)) # Lambda sorts by cloud cover and makes missing values 100% [10]
 
-    selected = suitable[:count]
+    selected = suitable[:count] # only keep the number of scenes requested by the user based on their imput
 
     print("Selected scenes:", len(selected))
 
@@ -1609,7 +1645,7 @@ def planet_imagery(aoi, planet_settings, directory):
     # Double check before downloading
     # ------------------------------------------------------
 
-    if not submit_order:
+    if not submit_order: # only orders if user enabled it in the config file
         print("Preview only. No order submitted.")
         return []
 
