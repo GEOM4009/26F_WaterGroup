@@ -129,6 +129,8 @@ def clip_image(file, aoi, output_folder):
     out_image: The clipped output image
 
     """
+    from rasterio.merge import merge
+    from rasterio.mask import mask
 
     if isinstance(aoi, gpd.GeoDataFrame):
         boundary = aoi.copy()
