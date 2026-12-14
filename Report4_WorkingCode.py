@@ -48,7 +48,7 @@ import geopandas as gpd
 from shapely.geometry import shape, mapping, box
 from shapely.ops import unary_union
 
-# import whitebox_workflows as wbw
+import whitebox_workflows as wbw
 from osgeo import gdal
 import os
 
