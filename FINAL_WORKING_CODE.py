@@ -207,19 +207,38 @@ def orthoimage(dem_file, input_image, output_image):
 Planet Imagery Finder
 
 Malcolm Smith Robson
-Code developed based on Planet.com API tutorials, Reddit, and chatgpt
 
-
-Public API (all synchronous, safe to call from Spyder/IPython):
-    normalize_aoi
-    search_scenes
-    check_aoi_coverage
-    ask_number
-    ask_azimuth
-    ask_date
-    
 Search PlanetScope imagery, check AOI coverage,
-and optionally order a mosaic clipped to the AOI.
+and optionally order a mosaic harmonized clipped to the AOI.
+
+Development attribution: the original code credits Planet API tutorials,
+Reddit and ChatGPT. The official references in the report document techniques I
+used in this section.
+Documentation and citation review assisted by OpenAI ChatGPT.
+
+References (references for the entire code are available in our report)
+
+[1] Planet, Async SDK User Guide.
+    https://planet-sdk-for-python.readthedocs.io/en/stable/python/async-sdk-guide/
+[2] Planet, Python SDK API Reference.
+    https://planet-sdk-for-python.readthedocs.io/en/stable/python/sdk-reference/
+[3] Python Software Foundation, asyncio Runners.
+    https://docs.python.org/3/library/asyncio-runner.html
+[4] Python Software Foundation, Event Loop.
+    https://docs.python.org/3/library/asyncio-eventloop.html
+[5] Python Software Foundation, threading.
+    https://docs.python.org/3/library/threading.html
+[6] GeoPandas, GeoDataFrame.to_crs.
+    https://docs.geopandas.org/en/stable/docs/reference/api/geopandas.GeoDataFrame.to_crs.html
+[7] Shapely, User Manual (geometry operations and GeoJSON mappings).
+    https://shapely.readthedocs.io/en/latest/manual.html
+[8] Planet, Orders API Tools (harmonize, clip and composite).
+    https://docs.planet.com/develop/apis/orders/tools/
+[9] Python Software Foundation, configparser.
+    https://docs.python.org/3/library/configparser.html
+[10] Python Software Foundation, Expressions (comprehensions and lambda).
+     https://docs.python.org/3/reference/expressions.html
+     
 """
 
 ITEM_TYPE = "PSScene"
@@ -232,26 +251,69 @@ ITEM_TYPE = "PSScene"
 def _run(coro):
     """
     Run asynchronous Planet code safely in Spyder.
+    
+    Use a separate thread when an event loop is already running, as can
+    occur in Spyder or IPython. Wait for the coroutine to finish before
+    returning its result to the calling function.
+    
+    
+    Parameters
+    ----------
+    coro : collections.abc.Coroutine
+        Coroutine created by calling an asynchronous function.
+
+    Returns
+    -------
+    object
+        Result returned by the coroutine.
+
+    Raises
+    ------
+    Exception
+        Any exception raised during execution of the coroutine.
+        
+    Note
+    ----
+    This is a blocking wrapper, not a background download. My original
+    code credits Reddit for the structure yet upon further research the
+    origional credit is to the actual Planet, Async SDK User Guide [3],[4].
 
     Author: Malcolm
     """
+
+    # since async.run cannot start a second event loop in the same thread
+    # this checks whether spyder already has one running 
 
     try:
         asyncio.get_running_loop()
     except RuntimeError:
         return asyncio.run(coro)
 
+    # the nested worker will access coro and the result from _run and then
+    # the dictionary passes the result to the caller
     result = {}
 
     def worker():
+        """
+        Execute the coroutine in the worker thread.
+
+        Store its result or exception in the enclosing function's dictionary.
+
+        Returns
+        -------
+        None
+            Results are communicated through the shared result dictionary.
+        """
         try:
             result["value"] = asyncio.run(coro)
         except Exception as error:
             result["error"] = error
 
+    
     thread = threading.Thread(target=worker)
     thread.start()
-    thread.join()
+    thread.join() # this blocks the caller until the worker finishes (Planet states
+    # that this does not run in the background)
 
     if "error" in result:
         raise result["error"]
