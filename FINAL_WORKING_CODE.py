@@ -376,20 +376,62 @@ def search_scenes(
     min_sun_elevation=None,
 ):
     """
-    Search for PlanetScope scenes.
+    Search the Planet Data API for PlanetScope Imagery.
 
-    Cloud cover must be a fraction:
-    0.05 = 5 percent.
+    Combine the AOI, acquisition dates, cloud cover and permissions with
+    any optional imagery filters before retrieving matching scenes.
+    
+    Parameters
+    ----------
+    aoi : geopandas.GeoDataFrame or dict
+        Area of interest accepted by normalize_aoi.
+    start_date : str
+        First acquisition date in YYYY-MM-DD format, inclusive (UTC).
+    end_date : str
+        Last acquisition date in YYYY-MM-DD format, inclusive (UTC).
+    max_cloud_cover : float, optional
+        Maximum cloud cover as a fraction from 0 to 1. Default is 0.10.
+    sun_azimuth_range : tuple of float or None, optional
+        Minimum and maximum sun azimuth in degrees; None omits the filter.
+    standard_quality_only : bool, optional
+        Restrict the search to standard-quality imagery. Default is True.
+    limit : int, optional
+        Maximum number of search results. Default is 100.
+    api_key : str or None, optional
+        Planet API key. A non-empty key is required.
+    max_view_angle : float or None, optional
+        Maximum viewing angle in degrees; None omits the filter.
+    satellite_azimuth_range : tuple of float or None, optional
+        Minimum and maximum satellite azimuth in degrees.
+    min_sun_elevation : float or None, optional
+        Minimum sun elevation in degrees; None omits the filter.
+
+    Returns
+    -------
+    list of dict
+        Planet scene records matching the filters, up to the search limit.
+        
+    Raises
+    ------
+    ValueError
+        If dates are invalid or reversed, the API key is missing, or the
+        AOI fails validation.
+    
+    Notes
+    -----
+    API authentication and request errors are passed to the caller.
+    The asynchronous search pattern is documented in references [1], [2]
 
     Author: Malcolm
     """
 
+    
     start = datetime.combine(
-        date.fromisoformat(start_date), datetime.min.time(), timezone.utc
+        date.fromisoformat(start_date), datetime.min.time(), timezone.utc #converts start date to midnight
     )
 
     end = datetime.combine(
-        date.fromisoformat(end_date) + timedelta(days=1),
+        date.fromisoformat(end_date) + timedelta(days=1), # adds a day so the entire end date is included in search
         datetime.min.time(),
         timezone.utc,
     )
@@ -400,16 +442,16 @@ def search_scenes(
     if not api_key:
         raise ValueError("Planet API key required.")
 
-    filters = [
+    filters = [ # builds the required search filters using Planet SDK [1],[2]
         data_filter.geometry_filter(normalize_aoi(aoi)),
-        data_filter.date_range_filter("acquired", gte=start, lt=end),
+        data_filter.date_range_filter("acquired", gte=start, lt=end), # gte includes the start and excludes the next midnight
         data_filter.range_filter("cloud_cover", lte=max_cloud_cover),
-        data_filter.permission_filter(),
+        data_filter.permission_filter(), # only include the scenes with download permision
     ]
 
     # Additional filters selected by the user
 
-    if standard_quality_only:
+    if standard_quality_only: # only use the optional filters when they are enabled
         filters.append(data_filter.std_quality_filter())
 
     if max_view_angle is not None:
@@ -434,20 +476,30 @@ def search_scenes(
     if min_sun_elevation is not None:
         filters.append(data_filter.range_filter("sun_elevation", gte=min_sun_elevation))
 
-    async def search():
+    async def search(): # uses the api key and filters from the search_scenes
+        """
+        Retrieve matching scenes using an authenticated async session.
 
-        async with Session(auth=Auth.from_key(api_key)) as session:
+        Use the filters, search limit and API key from search_scenes.
+
+        Returns
+        -------
+        list of dict
+            Scene metadata returned by the Planet Data API.
+        """
+
+        async with Session(auth=Auth.from_key(api_key)) as session: # this opens and will close the API session
 
             client = session.client("data")
 
             return [
                 scene
-                async for scene in client.search(
-                    [ITEM_TYPE], data_filter.and_filter(filters), limit=limit
+                async for scene in client.search( # collect scenes asyncronously as they come back [1],[2]'[10]
+                    [ITEM_TYPE], data_filter.and_filter(filters), limit=limit # makes all filters apply together
                 )
             ]
 
-    return _run(search())
+    return _run(search()) # runs the async search from our normal function
 
 
 # ----------------------------------------------------------
