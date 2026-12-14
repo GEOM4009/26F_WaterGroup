@@ -560,7 +560,46 @@ def check_aoi_coverage(aoi, scenes):
 def order_composite(
     aoi, scenes, out_dir, product_bundle="analytic_sr_udm2", dry_run=True, api_key=None
 ):
-    """Preview or download a clipped Planet mosaic.
+    """
+    Preview or download the clipped and harmonized PlanetScope composite.
+
+    Build and orders API request from the selected scenes. If requested,
+    submit the order, monitor its state and download its resulting files.
+
+    Parameters
+    ----------
+    aoi : geopandas.GeoDataFrame or dict
+        Clipping geometry accepted by normalize_aoi.
+    scenes : list of dict
+        Selected Planet scene records containing IDs and properties.
+    out_dir : str or pathlib.Path
+        Directory where order files will be downloaded.
+    product_bundle : str, optional
+        Planet product bundle. Default is "analytic_sr_udm2".
+    dry_run : bool, optional
+        Print the request without submitting it when True (default).
+    api_key : str or None, optional
+        Planet API key. A non-empty key is required, even for a preview.
+
+    Returns
+    -------
+    list of pathlib.Path or None
+        Absolute paths to nonempty imagery TIFFs excluding UDM files,
+        or None when dry_run is True.
+
+    Raises
+    ------
+    ValueError
+        If no scenes or API key are supplied, or AOI validation fails.
+    RuntimeError
+        If the order returns an unsuccessful state or no matching TIFF
+        files are found after download.
+
+    Notes
+    -----
+    Real orders can consume quota. A partial order is accepted with a
+    warning. Other API and filesystem errors propagate to the caller.
+    See references [1],[2],[8].
 
     Author: Malcolm
     """
@@ -573,62 +612,75 @@ def order_composite(
 
     # Put lower-cloud scenes last in the mosaic.
     scenes = sorted(
-        scenes, key=lambda x: x["properties"].get("cloud_cover", 1), reverse=True
-    )
+        scenes, key=lambda x: x["properties"].get("cloud_cover", 1), reverse=True #lambda sorts the cloudiest first and make the missing values count as 100%
+    ) # the less cloudy scenes go to the top of the composite
 
-    # building the order
+    # building the order [1],[2],[8]
     request = order_request.build_request(
         name="WheresMyWater_composite",
         products=[
             order_request.product(
-                [scene["id"] for scene in scenes], product_bundle, ITEM_TYPE
+                [scene["id"] for scene in scenes], product_bundle, ITEM_TYPE # pullout the Ids of all the scenes chosen
             )
         ],
         tools=[
-            order_request.harmonize_tool(target_sensor="Sentinel-2"),
-            order_request.clip_tool(normalize_aoi(aoi)),
-            order_request.composite_tool(),
+            order_request.harmonize_tool(target_sensor="Sentinel-2"), # make reflectance match sentinel - 2
+            order_request.clip_tool(normalize_aoi(aoi)), # clips the imagery to our AOI [8]
+            order_request.composite_tool(), # makees the composite
         ],
     )
 
     # "Preview" the order without downloading first
-
     if dry_run:
         print("\nORDER PREVIEW - no download or quota used:")
         print(json.dumps(request, indent=2))
         return None
 
     # Create and display the absolute path
-
     output_path = Path(out_dir).expanduser().resolve()
     output_path.mkdir(parents=True, exist_ok=True)
 
     print("Output folder:", output_path)
 
     async def download():
+        """
+        Submit and download the Planet imagery order.
 
-        async with Session(auth=Auth.from_key(api_key)) as session:
+        Use the request, output directory and API key from order_composite.
+
+        Returns
+        -------
+        list of pathlib.Path
+            Absolute paths to downloaded nonempty imagery TIFFs, excluding UDMs.
+
+        Raises
+        ------
+        RuntimeError
+            If the returned order state is unsuccessful or imagery is missing.
+        """
+
+        async with Session(auth=Auth.from_key(api_key)) as session: # open the session
 
             client = session.client("orders")
 
             # Actually submit the order and display processing progress
             print("\nSubmitting order to Planet...")
 
-            with reporting.StateBar(state="creating") as bar:
+            with reporting.StateBar(state="creating") as bar: # progress bar from the Planet SDK example [1],[2]
 
-                order = await client.create_order(request)
+                order = await client.create_order(request) # wait for the order to go through before doing anything
                 order_id = order["id"]
 
                 bar.update(state="created", order_id=order_id)
 
-                state = await client.wait(
-                    order_id, delay=10, max_attempts=360, callback=bar.update_state
+                state = await client.wait( 
+                    order_id, delay=10, max_attempts=360, callback=bar.update_state # checks the order every 10 seconds and sends updates as things change [1],[2]
                 )
 
             print("Final order status:", state)
 
             # check on the order
-            if state not in ("success", "partial"):
+            if state not in ("success", "partial"): 
                 details = await client.get_order(order_id)
                 print(json.dumps(details, indent=2))
                 raise RuntimeError(f"Planet order ended with status: {state}")
@@ -640,17 +692,17 @@ def order_composite(
             print("\nDownloading imagery...")
 
             files = await client.download_order(
-                order_id, directory=output_path, progress_bar=True
+                order_id, directory=output_path, progress_bar=True # uses the SDK download progress bar [1],[2]
             )
 
             # Find all the imagery files
-            imagery_files = [
+            imagery_files = [ # keeps only the usable imagery files {10]
                 Path(file).resolve()
                 for file in files
                 if Path(file).suffix.lower() in (".tif", ".tiff")
-                and "udm" not in Path(file).name.lower()
+                and "udm" not in Path(file).name.lower() # leaves out the usable data masks 
                 and Path(file).is_file()
-                and Path(file).stat().st_size > 0
+                and Path(file).stat().st_size > 0 # skips empty files
             ]
 
             if not imagery_files:
@@ -663,7 +715,7 @@ def order_composite(
 
             return imagery_files
 
-    return _run(download())
+    return _run(download()) # run the async download from our normal function
 
 
 # ----------------------------------------------------------
