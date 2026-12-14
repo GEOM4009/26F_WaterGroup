@@ -724,24 +724,61 @@ def order_composite(
 
 
 def optional_number(value):
-    """Convert optional config inputs into numbers.
+    """
+    Convert an optional configuration string to a floating-point number.
 
+    Parameters
+    ----------
+    value : str
+        Numeric text or an empty/whitespace-only string.
+
+    Returns
+    -------
+    float or None
+        Converted number, or None if the input is blank.
+
+    Raises
+    ------
+    ValueError
+        If a nonblank input cannot be converted to float.
+        
     Author: Malcolm
     """
 
-    if value.strip() == "":
+    if value.strip() == "": # allows user to leave value blank to denote that they do not want this filter
         return None
 
     return float(value)
 
 
 def optional_azimuth(value):
-    """Convert an azimuth input into a range.
+    """
+    Convert an optional azimuth string to an ordered range in degrees.
 
+    Parameters
+    ----------
+    value : str
+        Two comma-separated numbers (e.g. "90,180") or a blank string.
+
+    Returns
+    -------
+    tuple of float or None
+        Lower and upper azimuth limits, or None if the input is blank.
+
+    Raises
+    ------
+    ValueError
+        If the input does not contain exactly two numbers, or if the
+        limits do not satisfy 0 <= low <= high <= 360.
+
+    Notes
+    -----
+    Ranges crossing north (e.g. 350 to 10 degrees) are not supported.
+    
     Author: Malcolm
     """
 
-    if value.strip() == "":
+    if value.strip() == "": # blank means do not include in filter
         return None
 
     low, high = [float(x) for x in value.split(",")]
