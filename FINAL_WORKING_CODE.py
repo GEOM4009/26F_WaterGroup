@@ -509,9 +509,35 @@ def search_scenes(
 
 def check_aoi_coverage(aoi, scenes):
     """
-    Calculate approximate AOI footprint coverage.
+    Estimate the fraction of the AOI covered by scene footprints.
 
-    This is not the percentage of cloud-free imagery.
+    Merge footprints before calculating their intersection with the AOI
+    so that areas covered by more than one scene are not counted twice.
+
+    Parameters
+    ----------
+    aoi : geopandas.GeoDataFrame or dict
+        Area of interest accepted by normalize_aoi, with nonzero area.
+    scenes : list of dict
+        Planet scene records containing GeoJSON footprint geometries.
+
+    Returns
+    -------
+    float
+        Approximate fraction of AOI covered, from 0 to 1. Returns 0.0
+        if the scene list is empty.
+
+    Raises
+    ------
+    ValueError
+        If AOI validation fails.
+    ZeroDivisionError
+        If the AOI has zero area.
+
+    Notes
+    -----
+    Areas are computed in geographic coordinates, not an equal-area CRS.
+    This is an approximate footprint measure, not the cloud free coverage [7].
 
     Author: Malcolm
     """
@@ -521,9 +547,9 @@ def check_aoi_coverage(aoi, scenes):
 
     polygon = shape(normalize_aoi(aoi))
 
-    footprints = unary_union([shape(scene["geometry"]) for scene in scenes])
+    footprints = unary_union([shape(scene["geometry"]) for scene in scenes]) # merge footprints
 
-    return polygon.intersection(footprints).area / polygon.area
+    return polygon.intersection(footprints).area / polygon.area # aproximate the area coverage
 
 
 # ----------------------------------------------------------
