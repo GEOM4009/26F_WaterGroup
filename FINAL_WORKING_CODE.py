@@ -113,7 +113,7 @@ def mosaic(filepath, output_folder):
     return output_path
 
 
-def clip_image(file, aoi, output_folder):
+def clip_dem(file, aoi, output_folder):
     """
     Clips downloaded image to the AOI
 
@@ -1790,7 +1790,7 @@ def main():
             raise FileNotFoundError(merged_dem)
 
         # Clip the DEM using Charles's AOI
-        clipped_dem = clip_image(str(merged_dem), watershed_aoi, str(dem_output))
+        clipped_dem = clip_dem(str(merged_dem), watershed_aoi, str(dem_output))
 
         print("DEM preparation completed.")
 
