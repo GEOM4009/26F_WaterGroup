@@ -16,9 +16,9 @@ sys.path.insert(0, os.path.abspath('..'))
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = 'WheresMyWater'
-copyright = '2026, Stella McTaggart, Malcolm Smith Robson, Samuel Galazka, Charles Pianosi'
-author = 'Stella McTaggart, Malcolm Smith Robson, Samuel Galazka, Charles Pianosi'
-release = '1.0'
+copyright = '2026, Samuel Galazka, Stella McTaggart, Charles Pianosi, Malcolm Smith Robson'
+author = 'Samuel Galazka, Stella McTaggart, Charles Pianosi, Malcolm Smith Robson'
+release = 'v1.0'
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

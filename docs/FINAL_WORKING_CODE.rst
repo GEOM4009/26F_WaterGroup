@@ -1,7 +1,7 @@
-Report4\_WorkingCode module
+FINAL\_WORKING\_CODE module
 ===========================
 
-.. automodule:: Report4_WorkingCode
+.. automodule:: FINAL_WORKING_CODE
    :members:
    :show-inheritance:
    :undoc-members:

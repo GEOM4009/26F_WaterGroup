@@ -4,11 +4,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Report4_WorkingCode &#8212; WheresMyWater 1.0 documentation</title>
+    <title>FINAL_WORKING_CODE &#8212; WheresMyWater v1.0 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=b08954a9" />
     <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
-    <script src="../_static/documentation_options.js?v=f2a433a1"></script>
+    <script src="../_static/documentation_options.js?v=e160b93e"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="../genindex.html" />
@@ -30,7 +30,7 @@
 
           <div class="body" role="main">
             
-  <h1>Source code for Report4_WorkingCode</h1><div class="highlight"><pre>
+  <h1>Source code for FINAL_WORKING_CODE</h1><div class="highlight"><pre>
 <span></span><span class="c1"># -*- coding: utf-8 -*-</span>
 <span class="sd">"""</span>
 <span class="sd">Report4_WorkingCode.py</span>
@@ -49,25 +49,6 @@
 <span class="sd">Version 2</span>
 <span class="sd">"""</span>
 
-<span class="sd">"""</span>
-<span class="sd">Planet Imagery Finder</span>
-
-<span class="sd">Malcolm Smith Robson</span>
-<span class="sd">Code developed based on Planet.com API tutorials, Reddit, and chatgpt</span>
-
-
-<span class="sd">Public API (all synchronous, safe to call from Spyder/IPython):</span>
-<span class="sd">    normalize_aoi</span>
-<span class="sd">    search_scenes</span>
-<span class="sd">    check_aoi_coverage</span>
-<span class="sd">    ask_number</span>
-<span class="sd">    ask_azimuth</span>
-<span class="sd">    ask_date</span>
-<span class="sd">    </span>
-<span class="sd">Search PlanetScope imagery, check AOI coverage,</span>
-<span class="sd">and optionally order a mosaic clipped to the AOI.</span>
-<span class="sd">"""</span>
-
 <span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
@@ -76,7 +57,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">getpass</span><span class="w"> </span><span class="kn">import</span> <span class="n">getpass</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">planet</span><span class="w"> </span><span class="kn">import</span> <span class="n">Auth</span><span class="p">,</span> <span class="n">Session</span><span class="p">,</span> <span class="n">data_filter</span><span class="p">,</span> <span class="n">order_request</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">planet</span><span class="w"> </span><span class="kn">import</span> <span class="n">Auth</span><span class="p">,</span> <span class="n">Session</span><span class="p">,</span> <span class="n">data_filter</span><span class="p">,</span> <span class="n">order_request</span><span class="p">,</span> <span class="n">reporting</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">geopandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gpd</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">shapely.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">shape</span><span class="p">,</span> <span class="n">mapping</span><span class="p">,</span> <span class="n">box</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">shapely.ops</span><span class="w"> </span><span class="kn">import</span> <span class="n">unary_union</span>
@@ -94,101 +75,11 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">rasterio</span><span class="w"> </span><span class="kn">import</span> <span class="n">merge</span><span class="p">,</span> <span class="n">mask</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">glob</span>
 
-<span class="n">ITEM_TYPE</span> <span class="o">=</span> <span class="s2">"PSScene"</span>
-
-<span class="c1"># ----------------------------------------------------------</span>
-<span class="c1"># Helpers - Switched around the structure a bit (thanks reddit)</span>
-<span class="c1"># ----------------------------------------------------------</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_run</span><span class="p">(</span><span class="n">coro</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Run asynchronous Planet code safely in Spyder.</span>
-
-<span class="sd">    Author: Malcolm</span>
-<span class="sd">    """</span>
-
-    <span class="k">try</span><span class="p">:</span>
-        <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span>
-    <span class="k">except</span> <span class="ne">RuntimeError</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">coro</span><span class="p">)</span>
-
-    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">worker</span><span class="p">():</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">result</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">coro</span><span class="p">)</span>
-        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-            <span class="n">result</span><span class="p">[</span><span class="s2">"error"</span><span class="p">]</span> <span class="o">=</span> <span class="n">error</span>
-
-    <span class="n">thread</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">worker</span><span class="p">)</span>
-    <span class="n">thread</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
-    <span class="n">thread</span><span class="o">.</span><span class="n">join</span><span class="p">()</span>
-
-    <span class="k">if</span> <span class="s2">"error"</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="n">result</span><span class="p">[</span><span class="s2">"error"</span><span class="p">]</span>
-
-    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span>
-
-
-<span class="c1"># ---------------------------------------------------------</span>
-<span class="c1"># AOI reformatter (now with Charles input capabilities)</span>
-<span class="c1"># ---------------------------------------------------------</span>
-<div class="viewcode-block" id="normalize_aoi">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.normalize_aoi">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">normalize_aoi</span><span class="p">(</span><span class="n">aoi</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Convert Charles's GeoDataFrame into a GeoJSON polygon.</span>
-
-<span class="sd">    Also accepts a GeoJSON file or an existing polygon.</span>
-<span class="sd">    Planet requires coordinates in EPSG:4326.</span>
-
-<span class="sd">    Author: Malcolm</span>
-<span class="sd">    """</span>
-
-    <span class="c1"># I changed this a bunch to accept chuck's aoi</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">gpd</span><span class="o">.</span><span class="n">GeoDataFrame</span><span class="p">):</span>
-
-        <span class="k">if</span> <span class="n">aoi</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The AOI GeoDataFrame is empty."</span><span class="p">)</span>
-
-        <span class="k">if</span> <span class="n">aoi</span><span class="o">.</span><span class="n">crs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The AOI has no defined CRS."</span><span class="p">)</span>
-
-        <span class="c1"># Convert to WGS84 for the Planet API</span>
-        <span class="n">aoi</span> <span class="o">=</span> <span class="n">aoi</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="n">epsg</span><span class="o">=</span><span class="mi">4326</span><span class="p">)</span>
-
-        <span class="c1"># Combine all geometries into one AOI</span>
-        <span class="n">polygon</span> <span class="o">=</span> <span class="n">unary_union</span><span class="p">(</span><span class="n">aoi</span><span class="o">.</span><span class="n">geometry</span><span class="o">.</span><span class="n">dropna</span><span class="p">())</span>
-
-        <span class="n">aoi</span> <span class="o">=</span> <span class="n">mapping</span><span class="p">(</span><span class="n">polygon</span><span class="p">)</span>
-
-    <span class="c1"># Check polygon type</span>
-    <span class="k">if</span> <span class="n">aoi</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"Polygon"</span><span class="p">,</span> <span class="s2">"MultiPolygon"</span><span class="p">):</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"AOI must be a polygon."</span><span class="p">)</span>
-
-    <span class="c1"># Check polygon validity</span>
-    <span class="k">if</span> <span class="n">shape</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span><span class="o">.</span><span class="n">is_empty</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">shape</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span><span class="o">.</span><span class="n">is_valid</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"AOI polygon is invalid."</span><span class="p">)</span>
-
-    <span class="k">return</span> <span class="n">aoi</span></div>
-
-
-
-<span class="c1"># ----------------------------------------------------------</span>
-<span class="c1"># Planet Searcher Function</span>
-<span class="c1"># ----------------------------------------------------------</span>
-
-
+<span class="c1"># %% Samuel</span>
 <span class="c1"># -----------------------------------------------------------</span>
 <span class="c1"># DEM Functions (Samuel)</span>
 <span class="c1"># -----------------------------------------------------------</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">rasterio</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">rio</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">rasterio.merge</span><span class="w"> </span><span class="kn">import</span> <span class="n">merge</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">rasterio.mask</span><span class="w"> </span><span class="kn">import</span> <span class="n">mask</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">glob</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">osgeo</span><span class="w"> </span><span class="kn">import</span> <span class="n">gdal</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">geopandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gpd</span>
+
 
 <span class="n">project_folder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)))</span>
 <span class="n">dem_folder</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">project_folder</span><span class="p">,</span> <span class="s2">"DEM Tiles"</span><span class="p">)</span>
@@ -198,13 +89,14 @@
 
 
 <div class="viewcode-block" id="mosaic">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.mosaic">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.mosaic">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">mosaic</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="n">output_folder</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Mosaics DEM tiles in a specified folder</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    filepath : The fileparth of the DEMs.</span>
+<span class="sd">    filepath : The filepath of the DEMs.</span>
 <span class="sd">    output_folder: The output folder of the mosaicked DEM</span>
 <span class="sd">    Note that you should ensure all the files in the filepath are DEMs.</span>
 
@@ -215,6 +107,9 @@
 <span class="sd">    ouput_path: the output filepath.</span>
 
 <span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">rasterio.merge</span><span class="w"> </span><span class="kn">import</span> <span class="n">merge</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">rasterio.mask</span><span class="w"> </span><span class="kn">import</span> <span class="n">mask</span>
+
     <span class="n">dems</span> <span class="o">=</span> <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">filepath</span><span class="p">,</span> <span class="s2">"*.tif"</span><span class="p">))</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">dems</span><span class="p">:</span>
@@ -254,9 +149,9 @@
 
 
 
-<div class="viewcode-block" id="clip_image">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.clip_image">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">clip_image</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">aoi</span><span class="p">,</span> <span class="n">output_folder</span><span class="p">):</span>
+<div class="viewcode-block" id="clip_dem">
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.clip_dem">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">clip_dem</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">aoi</span><span class="p">,</span> <span class="n">output_folder</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Clips downloaded image to the AOI</span>
 
@@ -272,6 +167,8 @@
 <span class="sd">    out_image: The clipped output image</span>
 
 <span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">rasterio.merge</span><span class="w"> </span><span class="kn">import</span> <span class="n">merge</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">rasterio.mask</span><span class="w"> </span><span class="kn">import</span> <span class="n">mask</span>
 
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">gpd</span><span class="o">.</span><span class="n">GeoDataFrame</span><span class="p">):</span>
         <span class="n">boundary</span> <span class="o">=</span> <span class="n">aoi</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -284,7 +181,9 @@
     <span class="k">with</span> <span class="n">rio</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">file</span><span class="p">)</span> <span class="k">as</span> <span class="n">src</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">boundary</span><span class="o">.</span><span class="n">crs</span> <span class="o">!=</span> <span class="n">src</span><span class="o">.</span><span class="n">crs</span><span class="p">:</span>
             <span class="n">boundary</span> <span class="o">=</span> <span class="n">boundary</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="n">src</span><span class="o">.</span><span class="n">crs</span><span class="p">)</span>
-        <span class="n">out_image</span><span class="p">,</span> <span class="n">out_transform</span> <span class="o">=</span> <span class="n">mask</span><span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">boundary</span><span class="o">.</span><span class="n">geometry</span><span class="p">,</span> <span class="n">crop</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">nodata</span><span class="o">=-</span><span class="mi">32767</span><span class="p">)</span>
+        <span class="n">out_image</span><span class="p">,</span> <span class="n">out_transform</span> <span class="o">=</span> <span class="n">mask</span><span class="p">(</span>
+            <span class="n">src</span><span class="p">,</span> <span class="n">boundary</span><span class="o">.</span><span class="n">geometry</span><span class="p">,</span> <span class="n">crop</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">nodata</span><span class="o">=-</span><span class="mi">32767</span>
+        <span class="p">)</span>
         <span class="n">out_meta</span> <span class="o">=</span> <span class="n">src</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
 
     <span class="n">out_meta</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
@@ -310,7 +209,7 @@
 
 
 <div class="viewcode-block" id="orthoimage">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.orthoimage">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.orthoimage">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">orthoimage</span><span class="p">(</span><span class="n">dem_file</span><span class="p">,</span> <span class="n">input_image</span><span class="p">,</span> <span class="n">output_image</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Orthorectifies clipped image using mosaiced DEM</span>
@@ -325,7 +224,7 @@
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    output_image: The output image basecd on the dem file and the input image.</span>
+<span class="sd">    output_image: The output image based on the dem file and the input image.</span>
 
 <span class="sd">    """</span>
     <span class="n">gdal</span><span class="o">.</span><span class="n">UseExceptions</span><span class="p">()</span>
@@ -345,8 +244,171 @@
 
 
 
+<span class="c1"># %% Malcolm</span>
+<span class="sd">"""</span>
+<span class="sd">Planet Imagery Finder</span>
+
+<span class="sd">Malcolm Smith Robson</span>
+
+<span class="sd">Search PlanetScope imagery, check AOI coverage,</span>
+<span class="sd">and optionally order a mosaic harmonized clipped to the AOI.</span>
+
+<span class="sd">Development attribution: the original code credits Planet API tutorials,</span>
+<span class="sd">Reddit and ChatGPT. The official references in the report document techniques I</span>
+<span class="sd">used in this section.</span>
+<span class="sd">Documentation and citation review assisted by OpenAI ChatGPT.</span>
+
+<span class="sd">References (references for the entire code are available in our report)</span>
+
+<span class="sd">[1] Planet, Async SDK User Guide.</span>
+<span class="sd">    https://planet-sdk-for-python.readthedocs.io/en/stable/python/async-sdk-guide/</span>
+<span class="sd">[2] Planet, Python SDK API Reference.</span>
+<span class="sd">    https://planet-sdk-for-python.readthedocs.io/en/stable/python/sdk-reference/</span>
+<span class="sd">[3] Python Software Foundation, asyncio Runners.</span>
+<span class="sd">    https://docs.python.org/3/library/asyncio-runner.html</span>
+<span class="sd">[4] Python Software Foundation, Event Loop.</span>
+<span class="sd">    https://docs.python.org/3/library/asyncio-eventloop.html</span>
+<span class="sd">[5] Python Software Foundation, threading.</span>
+<span class="sd">    https://docs.python.org/3/library/threading.html</span>
+<span class="sd">[6] GeoPandas, GeoDataFrame.to_crs.</span>
+<span class="sd">    https://docs.geopandas.org/en/stable/docs/reference/api/geopandas.GeoDataFrame.to_crs.html</span>
+<span class="sd">[7] Shapely, User Manual (geometry operations and GeoJSON mappings).</span>
+<span class="sd">    https://shapely.readthedocs.io/en/latest/manual.html</span>
+<span class="sd">[8] Planet, Orders API Tools (harmonize, clip and composite).</span>
+<span class="sd">    https://docs.planet.com/develop/apis/orders/tools/</span>
+<span class="sd">[9] Python Software Foundation, configparser.</span>
+<span class="sd">    https://docs.python.org/3/library/configparser.html</span>
+<span class="sd">[10] Python Software Foundation, Expressions (comprehensions and lambda).</span>
+<span class="sd">     https://docs.python.org/3/reference/expressions.html</span>
+<span class="sd">     </span>
+<span class="sd">"""</span>
+
+<span class="n">ITEM_TYPE</span> <span class="o">=</span> <span class="s2">"PSScene"</span>
+
+<span class="c1"># ----------------------------------------------------------</span>
+<span class="c1"># Helpers - Switched around the structure a bit (thanks reddit)</span>
+<span class="c1"># ----------------------------------------------------------</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_run</span><span class="p">(</span><span class="n">coro</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Run asynchronous Planet code safely in Spyder.</span>
+<span class="sd">    </span>
+<span class="sd">    Use a separate thread when an event loop is already running, as can</span>
+<span class="sd">    occur in Spyder or IPython. Wait for the coroutine to finish before</span>
+<span class="sd">    returning its result to the calling function.</span>
+<span class="sd">    </span>
+<span class="sd">    </span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    coro : collections.abc.Coroutine</span>
+<span class="sd">        Coroutine created by calling an asynchronous function.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    object</span>
+<span class="sd">        Result returned by the coroutine.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    Exception</span>
+<span class="sd">        Any exception raised during execution of the coroutine.</span>
+<span class="sd">        </span>
+<span class="sd">    Note</span>
+<span class="sd">    ----</span>
+<span class="sd">    This is a blocking wrapper, not a background download. My original</span>
+<span class="sd">    code credits Reddit for the structure yet upon further research the</span>
+<span class="sd">    origional credit is to the actual Planet, Async SDK User Guide [3],[4].</span>
+
+<span class="sd">    Author: Malcolm</span>
+<span class="sd">    """</span>
+
+    <span class="c1"># since async.run cannot start a second event loop in the same thread</span>
+    <span class="c1"># this checks whether spyder already has one running </span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">asyncio</span><span class="o">.</span><span class="n">get_running_loop</span><span class="p">()</span>
+    <span class="k">except</span> <span class="ne">RuntimeError</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">coro</span><span class="p">)</span>
+
+    <span class="c1"># the nested worker will access coro and the result from _run and then</span>
+    <span class="c1"># the dictionary passes the result to the caller</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">worker</span><span class="p">():</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Execute the coroutine in the worker thread.</span>
+
+<span class="sd">        Store its result or exception in the enclosing function's dictionary.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        None</span>
+<span class="sd">            Results are communicated through the shared result dictionary.</span>
+<span class="sd">        """</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span> <span class="o">=</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">coro</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"error"</span><span class="p">]</span> <span class="o">=</span> <span class="n">error</span>
+
+    
+    <span class="n">thread</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">worker</span><span class="p">)</span>
+    <span class="n">thread</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+    <span class="n">thread</span><span class="o">.</span><span class="n">join</span><span class="p">()</span> <span class="c1"># this blocks the caller until the worker finishes (Planet states</span>
+    <span class="c1"># that this does not run in the background)</span>
+
+    <span class="k">if</span> <span class="s2">"error"</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">result</span><span class="p">[</span><span class="s2">"error"</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"value"</span><span class="p">]</span>
+
+
+<span class="c1"># ---------------------------------------------------------</span>
+<span class="c1"># AOI reformatter</span>
+<span class="c1"># ---------------------------------------------------------</span>
+<div class="viewcode-block" id="normalize_aoi">
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.normalize_aoi">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">normalize_aoi</span><span class="p">(</span><span class="n">aoi</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Convert Charles's GeoDataFrame into a GeoJSON polygon.</span>
+
+<span class="sd">    Also accepts a GeoJSON file or an existing polygon.</span>
+<span class="sd">    Planet requires coordinates in EPSG:4326.</span>
+
+<span class="sd">    Author: Malcolm</span>
+<span class="sd">    """</span>
+
+    <span class="c1"># I changed this a bunch to accept chuck's aoi</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">gpd</span><span class="o">.</span><span class="n">GeoDataFrame</span><span class="p">):</span>
+
+        <span class="k">if</span> <span class="n">aoi</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The AOI GeoDataFrame is empty."</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">aoi</span><span class="o">.</span><span class="n">crs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"The AOI has no defined CRS."</span><span class="p">)</span>
+
+        <span class="c1"># Convert to WGS84 for the Planet API</span>
+        <span class="n">aoi</span> <span class="o">=</span> <span class="n">aoi</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="n">epsg</span><span class="o">=</span><span class="mi">4326</span><span class="p">)</span>
+
+        <span class="c1"># Combine all geometries into one AOI</span>
+        <span class="n">polygon</span> <span class="o">=</span> <span class="n">unary_union</span><span class="p">(</span><span class="n">aoi</span><span class="o">.</span><span class="n">geometry</span><span class="o">.</span><span class="n">dropna</span><span class="p">())</span>
+
+        <span class="n">aoi</span> <span class="o">=</span> <span class="n">mapping</span><span class="p">(</span><span class="n">polygon</span><span class="p">)</span>
+
+    <span class="c1"># Check polygon type</span>
+    <span class="k">if</span> <span class="n">aoi</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"type"</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"Polygon"</span><span class="p">,</span> <span class="s2">"MultiPolygon"</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"AOI must be a polygon."</span><span class="p">)</span>
+
+    <span class="c1"># Check polygon validity</span>
+    <span class="k">if</span> <span class="n">shape</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span><span class="o">.</span><span class="n">is_empty</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">shape</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span><span class="o">.</span><span class="n">is_valid</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"AOI polygon is invalid."</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">aoi</span></div>
+
+
+
 <div class="viewcode-block" id="search_scenes">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.search_scenes">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.search_scenes">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">search_scenes</span><span class="p">(</span>
     <span class="n">aoi</span><span class="p">,</span>
     <span class="n">start_date</span><span class="p">,</span>
@@ -361,20 +423,62 @@
     <span class="n">min_sun_elevation</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Search for PlanetScope scenes.</span>
+<span class="sd">    Search the Planet Data API for PlanetScope Imagery.</span>
 
-<span class="sd">    Cloud cover must be a fraction:</span>
-<span class="sd">    0.05 = 5 percent.</span>
+<span class="sd">    Combine the AOI, acquisition dates, cloud cover and permissions with</span>
+<span class="sd">    any optional imagery filters before retrieving matching scenes.</span>
+<span class="sd">    </span>
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    aoi : geopandas.GeoDataFrame or dict</span>
+<span class="sd">        Area of interest accepted by normalize_aoi.</span>
+<span class="sd">    start_date : str</span>
+<span class="sd">        First acquisition date in YYYY-MM-DD format, inclusive (UTC).</span>
+<span class="sd">    end_date : str</span>
+<span class="sd">        Last acquisition date in YYYY-MM-DD format, inclusive (UTC).</span>
+<span class="sd">    max_cloud_cover : float, optional</span>
+<span class="sd">        Maximum cloud cover as a fraction from 0 to 1. Default is 0.10.</span>
+<span class="sd">    sun_azimuth_range : tuple of float or None, optional</span>
+<span class="sd">        Minimum and maximum sun azimuth in degrees; None omits the filter.</span>
+<span class="sd">    standard_quality_only : bool, optional</span>
+<span class="sd">        Restrict the search to standard-quality imagery. Default is True.</span>
+<span class="sd">    limit : int, optional</span>
+<span class="sd">        Maximum number of search results. Default is 100.</span>
+<span class="sd">    api_key : str or None, optional</span>
+<span class="sd">        Planet API key. A non-empty key is required.</span>
+<span class="sd">    max_view_angle : float or None, optional</span>
+<span class="sd">        Maximum viewing angle in degrees; None omits the filter.</span>
+<span class="sd">    satellite_azimuth_range : tuple of float or None, optional</span>
+<span class="sd">        Minimum and maximum satellite azimuth in degrees.</span>
+<span class="sd">    min_sun_elevation : float or None, optional</span>
+<span class="sd">        Minimum sun elevation in degrees; None omits the filter.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of dict</span>
+<span class="sd">        Planet scene records matching the filters, up to the search limit.</span>
+<span class="sd">        </span>
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If dates are invalid or reversed, the API key is missing, or the</span>
+<span class="sd">        AOI fails validation.</span>
+<span class="sd">    </span>
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    API authentication and request errors are passed to the caller.</span>
+<span class="sd">    The asynchronous search pattern is documented in references [1], [2]</span>
 
 <span class="sd">    Author: Malcolm</span>
 <span class="sd">    """</span>
 
+    
     <span class="n">start</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">combine</span><span class="p">(</span>
-        <span class="n">date</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">start_date</span><span class="p">),</span> <span class="n">datetime</span><span class="o">.</span><span class="n">min</span><span class="o">.</span><span class="n">time</span><span class="p">(),</span> <span class="n">timezone</span><span class="o">.</span><span class="n">utc</span>
+        <span class="n">date</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">start_date</span><span class="p">),</span> <span class="n">datetime</span><span class="o">.</span><span class="n">min</span><span class="o">.</span><span class="n">time</span><span class="p">(),</span> <span class="n">timezone</span><span class="o">.</span><span class="n">utc</span> <span class="c1">#converts start date to midnight</span>
     <span class="p">)</span>
 
     <span class="n">end</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">combine</span><span class="p">(</span>
-        <span class="n">date</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">end_date</span><span class="p">)</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span>
+        <span class="n">date</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">end_date</span><span class="p">)</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">1</span><span class="p">),</span> <span class="c1"># adds a day so the entire end date is included in search</span>
         <span class="n">datetime</span><span class="o">.</span><span class="n">min</span><span class="o">.</span><span class="n">time</span><span class="p">(),</span>
         <span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">,</span>
     <span class="p">)</span>
@@ -385,16 +489,16 @@
     <span class="k">if</span> <span class="ow">not</span> <span class="n">api_key</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Planet API key required."</span><span class="p">)</span>
 
-    <span class="n">filters</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">filters</span> <span class="o">=</span> <span class="p">[</span> <span class="c1"># builds the required search filters using Planet SDK [1],[2]</span>
         <span class="n">data_filter</span><span class="o">.</span><span class="n">geometry_filter</span><span class="p">(</span><span class="n">normalize_aoi</span><span class="p">(</span><span class="n">aoi</span><span class="p">)),</span>
-        <span class="n">data_filter</span><span class="o">.</span><span class="n">date_range_filter</span><span class="p">(</span><span class="s2">"acquired"</span><span class="p">,</span> <span class="n">gte</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">lt</span><span class="o">=</span><span class="n">end</span><span class="p">),</span>
+        <span class="n">data_filter</span><span class="o">.</span><span class="n">date_range_filter</span><span class="p">(</span><span class="s2">"acquired"</span><span class="p">,</span> <span class="n">gte</span><span class="o">=</span><span class="n">start</span><span class="p">,</span> <span class="n">lt</span><span class="o">=</span><span class="n">end</span><span class="p">),</span> <span class="c1"># gte includes the start and excludes the next midnight</span>
         <span class="n">data_filter</span><span class="o">.</span><span class="n">range_filter</span><span class="p">(</span><span class="s2">"cloud_cover"</span><span class="p">,</span> <span class="n">lte</span><span class="o">=</span><span class="n">max_cloud_cover</span><span class="p">),</span>
-        <span class="n">data_filter</span><span class="o">.</span><span class="n">permission_filter</span><span class="p">(),</span>
+        <span class="n">data_filter</span><span class="o">.</span><span class="n">permission_filter</span><span class="p">(),</span> <span class="c1"># only include the scenes with download permision</span>
     <span class="p">]</span>
 
     <span class="c1"># Additional filters selected by the user</span>
 
-    <span class="k">if</span> <span class="n">standard_quality_only</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">standard_quality_only</span><span class="p">:</span> <span class="c1"># only use the optional filters when they are enabled</span>
         <span class="n">filters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data_filter</span><span class="o">.</span><span class="n">std_quality_filter</span><span class="p">())</span>
 
     <span class="k">if</span> <span class="n">max_view_angle</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -419,20 +523,30 @@
     <span class="k">if</span> <span class="n">min_sun_elevation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">filters</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">data_filter</span><span class="o">.</span><span class="n">range_filter</span><span class="p">(</span><span class="s2">"sun_elevation"</span><span class="p">,</span> <span class="n">gte</span><span class="o">=</span><span class="n">min_sun_elevation</span><span class="p">))</span>
 
-    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">():</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">search</span><span class="p">():</span> <span class="c1"># uses the api key and filters from the search_scenes</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Retrieve matching scenes using an authenticated async session.</span>
 
-        <span class="k">async</span> <span class="k">with</span> <span class="n">Session</span><span class="p">(</span><span class="n">auth</span><span class="o">=</span><span class="n">Auth</span><span class="o">.</span><span class="n">from_key</span><span class="p">(</span><span class="n">api_key</span><span class="p">))</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+<span class="sd">        Use the filters, search limit and API key from search_scenes.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        list of dict</span>
+<span class="sd">            Scene metadata returned by the Planet Data API.</span>
+<span class="sd">        """</span>
+
+        <span class="k">async</span> <span class="k">with</span> <span class="n">Session</span><span class="p">(</span><span class="n">auth</span><span class="o">=</span><span class="n">Auth</span><span class="o">.</span><span class="n">from_key</span><span class="p">(</span><span class="n">api_key</span><span class="p">))</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span> <span class="c1"># this opens and will close the API session</span>
 
             <span class="n">client</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">client</span><span class="p">(</span><span class="s2">"data"</span><span class="p">)</span>
 
             <span class="k">return</span> <span class="p">[</span>
                 <span class="n">scene</span>
-                <span class="k">async</span> <span class="k">for</span> <span class="n">scene</span> <span class="ow">in</span> <span class="n">client</span><span class="o">.</span><span class="n">search</span><span class="p">(</span>
-                    <span class="p">[</span><span class="n">ITEM_TYPE</span><span class="p">],</span> <span class="n">data_filter</span><span class="o">.</span><span class="n">and_filter</span><span class="p">(</span><span class="n">filters</span><span class="p">),</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span>
+                <span class="k">async</span> <span class="k">for</span> <span class="n">scene</span> <span class="ow">in</span> <span class="n">client</span><span class="o">.</span><span class="n">search</span><span class="p">(</span> <span class="c1"># collect scenes asyncronously as they come back [1],[2]'[10]</span>
+                    <span class="p">[</span><span class="n">ITEM_TYPE</span><span class="p">],</span> <span class="n">data_filter</span><span class="o">.</span><span class="n">and_filter</span><span class="p">(</span><span class="n">filters</span><span class="p">),</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit</span> <span class="c1"># makes all filters apply together</span>
                 <span class="p">)</span>
             <span class="p">]</span>
 
-    <span class="k">return</span> <span class="n">_run</span><span class="p">(</span><span class="n">search</span><span class="p">())</span></div>
+    <span class="k">return</span> <span class="n">_run</span><span class="p">(</span><span class="n">search</span><span class="p">())</span> <span class="c1"># runs the async search from our normal function</span></div>
 
 
 
@@ -442,12 +556,38 @@
 
 
 <div class="viewcode-block" id="check_aoi_coverage">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.check_aoi_coverage">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.check_aoi_coverage">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">check_aoi_coverage</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">scenes</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Calculate approximate AOI footprint coverage.</span>
+<span class="sd">    Estimate the fraction of the AOI covered by scene footprints.</span>
 
-<span class="sd">    This is not the percentage of cloud-free imagery.</span>
+<span class="sd">    Merge footprints before calculating their intersection with the AOI</span>
+<span class="sd">    so that areas covered by more than one scene are not counted twice.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    aoi : geopandas.GeoDataFrame or dict</span>
+<span class="sd">        Area of interest accepted by normalize_aoi, with nonzero area.</span>
+<span class="sd">    scenes : list of dict</span>
+<span class="sd">        Planet scene records containing GeoJSON footprint geometries.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float</span>
+<span class="sd">        Approximate fraction of AOI covered, from 0 to 1. Returns 0.0</span>
+<span class="sd">        if the scene list is empty.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If AOI validation fails.</span>
+<span class="sd">    ZeroDivisionError</span>
+<span class="sd">        If the AOI has zero area.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Areas are computed in geographic coordinates, not an equal-area CRS.</span>
+<span class="sd">    This is an approximate footprint measure, not the cloud free coverage [7].</span>
 
 <span class="sd">    Author: Malcolm</span>
 <span class="sd">    """</span>
@@ -457,9 +597,9 @@
 
     <span class="n">polygon</span> <span class="o">=</span> <span class="n">shape</span><span class="p">(</span><span class="n">normalize_aoi</span><span class="p">(</span><span class="n">aoi</span><span class="p">))</span>
 
-    <span class="n">footprints</span> <span class="o">=</span> <span class="n">unary_union</span><span class="p">([</span><span class="n">shape</span><span class="p">(</span><span class="n">scene</span><span class="p">[</span><span class="s2">"geometry"</span><span class="p">])</span> <span class="k">for</span> <span class="n">scene</span> <span class="ow">in</span> <span class="n">scenes</span><span class="p">])</span>
+    <span class="n">footprints</span> <span class="o">=</span> <span class="n">unary_union</span><span class="p">([</span><span class="n">shape</span><span class="p">(</span><span class="n">scene</span><span class="p">[</span><span class="s2">"geometry"</span><span class="p">])</span> <span class="k">for</span> <span class="n">scene</span> <span class="ow">in</span> <span class="n">scenes</span><span class="p">])</span> <span class="c1"># merge footprints</span>
 
-    <span class="k">return</span> <span class="n">polygon</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">footprints</span><span class="p">)</span><span class="o">.</span><span class="n">area</span> <span class="o">/</span> <span class="n">polygon</span><span class="o">.</span><span class="n">area</span></div>
+    <span class="k">return</span> <span class="n">polygon</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">footprints</span><span class="p">)</span><span class="o">.</span><span class="n">area</span> <span class="o">/</span> <span class="n">polygon</span><span class="o">.</span><span class="n">area</span> <span class="c1"># aproximate the area coverage</span></div>
 
 
 
@@ -469,11 +609,50 @@
 
 
 <div class="viewcode-block" id="order_composite">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.order_composite">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.order_composite">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">order_composite</span><span class="p">(</span>
     <span class="n">aoi</span><span class="p">,</span> <span class="n">scenes</span><span class="p">,</span> <span class="n">out_dir</span><span class="p">,</span> <span class="n">product_bundle</span><span class="o">=</span><span class="s2">"analytic_sr_udm2"</span><span class="p">,</span> <span class="n">dry_run</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">api_key</span><span class="o">=</span><span class="kc">None</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Preview or download a clipped Planet mosaic.</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Preview or download the clipped and harmonized PlanetScope composite.</span>
+
+<span class="sd">    Build and orders API request from the selected scenes. If requested,</span>
+<span class="sd">    submit the order, monitor its state and download its resulting files.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    aoi : geopandas.GeoDataFrame or dict</span>
+<span class="sd">        Clipping geometry accepted by normalize_aoi.</span>
+<span class="sd">    scenes : list of dict</span>
+<span class="sd">        Selected Planet scene records containing IDs and properties.</span>
+<span class="sd">    out_dir : str or pathlib.Path</span>
+<span class="sd">        Directory where order files will be downloaded.</span>
+<span class="sd">    product_bundle : str, optional</span>
+<span class="sd">        Planet product bundle. Default is "analytic_sr_udm2".</span>
+<span class="sd">    dry_run : bool, optional</span>
+<span class="sd">        Print the request without submitting it when True (default).</span>
+<span class="sd">    api_key : str or None, optional</span>
+<span class="sd">        Planet API key. A non-empty key is required, even for a preview.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of pathlib.Path or None</span>
+<span class="sd">        Absolute paths to nonempty imagery TIFFs excluding UDM files,</span>
+<span class="sd">        or None when dry_run is True.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If no scenes or API key are supplied, or AOI validation fails.</span>
+<span class="sd">    RuntimeError</span>
+<span class="sd">        If the order returns an unsuccessful state or no matching TIFF</span>
+<span class="sd">        files are found after download.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Real orders can consume quota. A partial order is accepted with a</span>
+<span class="sd">    warning. Other API and filesystem errors propagate to the caller.</span>
+<span class="sd">    See references [1],[2],[8].</span>
 
 <span class="sd">    Author: Malcolm</span>
 <span class="sd">    """</span>
@@ -486,62 +665,75 @@
 
     <span class="c1"># Put lower-cloud scenes last in the mosaic.</span>
     <span class="n">scenes</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-        <span class="n">scenes</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="s2">"properties"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cloud_cover"</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span>
-    <span class="p">)</span>
+        <span class="n">scenes</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="s2">"properties"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cloud_cover"</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span> <span class="c1">#lambda sorts the cloudiest first and make the missing values count as 100%</span>
+    <span class="p">)</span> <span class="c1"># the less cloudy scenes go to the top of the composite</span>
 
-    <span class="c1"># building the order</span>
+    <span class="c1"># building the order [1],[2],[8]</span>
     <span class="n">request</span> <span class="o">=</span> <span class="n">order_request</span><span class="o">.</span><span class="n">build_request</span><span class="p">(</span>
         <span class="n">name</span><span class="o">=</span><span class="s2">"WheresMyWater_composite"</span><span class="p">,</span>
         <span class="n">products</span><span class="o">=</span><span class="p">[</span>
             <span class="n">order_request</span><span class="o">.</span><span class="n">product</span><span class="p">(</span>
-                <span class="p">[</span><span class="n">scene</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="k">for</span> <span class="n">scene</span> <span class="ow">in</span> <span class="n">scenes</span><span class="p">],</span> <span class="n">product_bundle</span><span class="p">,</span> <span class="n">ITEM_TYPE</span>
+                <span class="p">[</span><span class="n">scene</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="k">for</span> <span class="n">scene</span> <span class="ow">in</span> <span class="n">scenes</span><span class="p">],</span> <span class="n">product_bundle</span><span class="p">,</span> <span class="n">ITEM_TYPE</span> <span class="c1"># pullout the Ids of all the scenes chosen</span>
             <span class="p">)</span>
         <span class="p">],</span>
         <span class="n">tools</span><span class="o">=</span><span class="p">[</span>
-            <span class="n">order_request</span><span class="o">.</span><span class="n">harmonize_tool</span><span class="p">(</span><span class="n">target_sensor</span><span class="o">=</span><span class="s2">"Sentinel-2"</span><span class="p">),</span>
-            <span class="n">order_request</span><span class="o">.</span><span class="n">clip_tool</span><span class="p">(</span><span class="n">normalize_aoi</span><span class="p">(</span><span class="n">aoi</span><span class="p">)),</span>
-            <span class="n">order_request</span><span class="o">.</span><span class="n">composite_tool</span><span class="p">(),</span>
+            <span class="n">order_request</span><span class="o">.</span><span class="n">harmonize_tool</span><span class="p">(</span><span class="n">target_sensor</span><span class="o">=</span><span class="s2">"Sentinel-2"</span><span class="p">),</span> <span class="c1"># make reflectance match sentinel - 2</span>
+            <span class="n">order_request</span><span class="o">.</span><span class="n">clip_tool</span><span class="p">(</span><span class="n">normalize_aoi</span><span class="p">(</span><span class="n">aoi</span><span class="p">)),</span> <span class="c1"># clips the imagery to our AOI [8]</span>
+            <span class="n">order_request</span><span class="o">.</span><span class="n">composite_tool</span><span class="p">(),</span> <span class="c1"># makees the composite</span>
         <span class="p">],</span>
     <span class="p">)</span>
 
     <span class="c1"># "Preview" the order without downloading first</span>
-
     <span class="k">if</span> <span class="n">dry_run</span><span class="p">:</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">ORDER PREVIEW - no download or quota used:"</span><span class="p">)</span>
         <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
         <span class="k">return</span> <span class="kc">None</span>
 
     <span class="c1"># Create and display the absolute path</span>
-
     <span class="n">output_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">out_dir</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
     <span class="n">output_path</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="s2">"Output folder:"</span><span class="p">,</span> <span class="n">output_path</span><span class="p">)</span>
 
     <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">download</span><span class="p">():</span>
+<span class="w">        </span><span class="sd">"""</span>
+<span class="sd">        Submit and download the Planet imagery order.</span>
 
-        <span class="k">async</span> <span class="k">with</span> <span class="n">Session</span><span class="p">(</span><span class="n">auth</span><span class="o">=</span><span class="n">Auth</span><span class="o">.</span><span class="n">from_key</span><span class="p">(</span><span class="n">api_key</span><span class="p">))</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span>
+<span class="sd">        Use the request, output directory and API key from order_composite.</span>
+
+<span class="sd">        Returns</span>
+<span class="sd">        -------</span>
+<span class="sd">        list of pathlib.Path</span>
+<span class="sd">            Absolute paths to downloaded nonempty imagery TIFFs, excluding UDMs.</span>
+
+<span class="sd">        Raises</span>
+<span class="sd">        ------</span>
+<span class="sd">        RuntimeError</span>
+<span class="sd">            If the returned order state is unsuccessful or imagery is missing.</span>
+<span class="sd">        """</span>
+
+        <span class="k">async</span> <span class="k">with</span> <span class="n">Session</span><span class="p">(</span><span class="n">auth</span><span class="o">=</span><span class="n">Auth</span><span class="o">.</span><span class="n">from_key</span><span class="p">(</span><span class="n">api_key</span><span class="p">))</span> <span class="k">as</span> <span class="n">session</span><span class="p">:</span> <span class="c1"># open the session</span>
 
             <span class="n">client</span> <span class="o">=</span> <span class="n">session</span><span class="o">.</span><span class="n">client</span><span class="p">(</span><span class="s2">"orders"</span><span class="p">)</span>
 
-            <span class="c1"># Actually submit the order</span>
+            <span class="c1"># Actually submit the order and display processing progress</span>
             <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Submitting order to Planet..."</span><span class="p">)</span>
-            <span class="n">order</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">create_order</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
 
-            <span class="n">order_id</span> <span class="o">=</span> <span class="n">order</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
+            <span class="k">with</span> <span class="n">reporting</span><span class="o">.</span><span class="n">StateBar</span><span class="p">(</span><span class="n">state</span><span class="o">=</span><span class="s2">"creating"</span><span class="p">)</span> <span class="k">as</span> <span class="n">bar</span><span class="p">:</span> <span class="c1"># progress bar from the Planet SDK example [1],[2]</span>
 
-            <span class="nb">print</span><span class="p">(</span><span class="s2">"Order ID:"</span><span class="p">,</span> <span class="n">order_id</span><span class="p">)</span>
-            <span class="nb">print</span><span class="p">(</span><span class="s2">"Waiting for Planet to process imagery..."</span><span class="p">)</span>
+                <span class="n">order</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">create_order</span><span class="p">(</span><span class="n">request</span><span class="p">)</span> <span class="c1"># wait for the order to go through before doing anything</span>
+                <span class="n">order_id</span> <span class="o">=</span> <span class="n">order</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span>
 
-            <span class="c1"># Cool status display</span>
-            <span class="n">state</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span>
-                <span class="n">order_id</span><span class="p">,</span> <span class="n">delay</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">max_attempts</span><span class="o">=</span><span class="mi">360</span><span class="p">,</span> <span class="n">callback</span><span class="o">=</span><span class="nb">print</span>
-            <span class="p">)</span>
+                <span class="n">bar</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">state</span><span class="o">=</span><span class="s2">"created"</span><span class="p">,</span> <span class="n">order_id</span><span class="o">=</span><span class="n">order_id</span><span class="p">)</span>
+
+                <span class="n">state</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span> 
+                    <span class="n">order_id</span><span class="p">,</span> <span class="n">delay</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">max_attempts</span><span class="o">=</span><span class="mi">360</span><span class="p">,</span> <span class="n">callback</span><span class="o">=</span><span class="n">bar</span><span class="o">.</span><span class="n">update_state</span> <span class="c1"># checks the order every 10 seconds and sends updates as things change [1],[2]</span>
+                <span class="p">)</span>
 
             <span class="nb">print</span><span class="p">(</span><span class="s2">"Final order status:"</span><span class="p">,</span> <span class="n">state</span><span class="p">)</span>
 
             <span class="c1"># check on the order</span>
-            <span class="k">if</span> <span class="n">state</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"success"</span><span class="p">,</span> <span class="s2">"partial"</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">state</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"success"</span><span class="p">,</span> <span class="s2">"partial"</span><span class="p">):</span> 
                 <span class="n">details</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">get_order</span><span class="p">(</span><span class="n">order_id</span><span class="p">)</span>
                 <span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">details</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
                 <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Planet order ended with status: </span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
@@ -553,17 +745,17 @@
             <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Downloading imagery..."</span><span class="p">)</span>
 
             <span class="n">files</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">download_order</span><span class="p">(</span>
-                <span class="n">order_id</span><span class="p">,</span> <span class="n">directory</span><span class="o">=</span><span class="n">output_path</span><span class="p">,</span> <span class="n">progress_bar</span><span class="o">=</span><span class="kc">True</span>
+                <span class="n">order_id</span><span class="p">,</span> <span class="n">directory</span><span class="o">=</span><span class="n">output_path</span><span class="p">,</span> <span class="n">progress_bar</span><span class="o">=</span><span class="kc">True</span> <span class="c1"># uses the SDK download progress bar [1],[2]</span>
             <span class="p">)</span>
 
             <span class="c1"># Find all the imagery files</span>
-            <span class="n">imagery_files</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">imagery_files</span> <span class="o">=</span> <span class="p">[</span> <span class="c1"># keeps only the usable imagery files {10]</span>
                 <span class="n">Path</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
                 <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">files</span>
                 <span class="k">if</span> <span class="n">Path</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">".tif"</span><span class="p">,</span> <span class="s2">".tiff"</span><span class="p">)</span>
-                <span class="ow">and</span> <span class="s2">"udm"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">Path</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+                <span class="ow">and</span> <span class="s2">"udm"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">Path</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="c1"># leaves out the usable data masks </span>
                 <span class="ow">and</span> <span class="n">Path</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
-                <span class="ow">and</span> <span class="n">Path</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">&gt;</span> <span class="mi">0</span>
+                <span class="ow">and</span> <span class="n">Path</span><span class="p">(</span><span class="n">file</span><span class="p">)</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_size</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="c1"># skips empty files</span>
             <span class="p">]</span>
 
             <span class="k">if</span> <span class="ow">not</span> <span class="n">imagery_files</span><span class="p">:</span>
@@ -576,7 +768,7 @@
 
             <span class="k">return</span> <span class="n">imagery_files</span>
 
-    <span class="k">return</span> <span class="n">_run</span><span class="p">(</span><span class="n">download</span><span class="p">())</span></div>
+    <span class="k">return</span> <span class="n">_run</span><span class="p">(</span><span class="n">download</span><span class="p">())</span> <span class="c1"># run the async download from our normal function</span></div>
 
 
 
@@ -586,14 +778,30 @@
 
 
 <div class="viewcode-block" id="optional_number">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.optional_number">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.optional_number">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">optional_number</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Convert optional config inputs into numbers.</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Convert an optional configuration string to a floating-point number.</span>
 
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    value : str</span>
+<span class="sd">        Numeric text or an empty/whitespace-only string.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    float or None</span>
+<span class="sd">        Converted number, or None if the input is blank.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If a nonblank input cannot be converted to float.</span>
+<span class="sd">        </span>
 <span class="sd">    Author: Malcolm</span>
 <span class="sd">    """</span>
 
-    <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span> <span class="c1"># allows user to leave value blank to denote that they do not want this filter</span>
         <span class="k">return</span> <span class="kc">None</span>
 
     <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span></div>
@@ -601,14 +809,35 @@
 
 
 <div class="viewcode-block" id="optional_azimuth">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.optional_azimuth">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.optional_azimuth">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">optional_azimuth</span><span class="p">(</span><span class="n">value</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Convert an azimuth input into a range.</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Convert an optional azimuth string to an ordered range in degrees.</span>
 
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    value : str</span>
+<span class="sd">        Two comma-separated numbers (e.g. "90,180") or a blank string.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    tuple of float or None</span>
+<span class="sd">        Lower and upper azimuth limits, or None if the input is blank.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the input does not contain exactly two numbers, or if the</span>
+<span class="sd">        limits do not satisfy 0 &lt;= low &lt;= high &lt;= 360.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    Ranges crossing north (e.g. 350 to 10 degrees) are not supported.</span>
+<span class="sd">    </span>
 <span class="sd">    Author: Malcolm</span>
 <span class="sd">    """</span>
 
-    <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s2">""</span><span class="p">:</span> <span class="c1"># blank means do not include in filter</span>
         <span class="k">return</span> <span class="kc">None</span>
 
     <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">value</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)]</span>
@@ -620,18 +849,15 @@
 
 
 
-<span class="c1"># ----------------------------------------------------------</span>
-<span class="c1"># Main Program - Actual interactable tool</span>
-<span class="c1"># ----------------------------------------------------------</span>
+<span class="c1"># %% Stella</span>
 
 <span class="sd">"""</span>
-<span class="sd">Section done by Stella</span>
 <span class="sd">Hydrological processing</span>
 <span class="sd">"""</span>
 
 
 <div class="viewcode-block" id="proc_dem">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.proc_dem">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.proc_dem">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">proc_dem</span><span class="p">(</span><span class="n">dem_name</span><span class="p">,</span> <span class="n">wkdir</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Preprocesses the DEM so it can be read by Whitebox Workflows.</span>
@@ -668,13 +894,14 @@
         <span class="p">],</span>
     <span class="p">)</span>
 
-    <span class="c1"># the input file should be changed to output_path from the mosaic function</span>
+    <span class="c1"># creating fixed DEM</span>
     <span class="n">gdal</span><span class="o">.</span><span class="n">Translate</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">testing_dem_path</span><span class="si">}</span><span class="s2">_fixed.tif"</span><span class="p">,</span>
         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">testing_dem_path</span><span class="si">}</span><span class="s2">.tif"</span><span class="p">,</span>
         <span class="n">options</span><span class="o">=</span><span class="n">translate</span><span class="p">,</span>
     <span class="p">)</span>
-    <span class="c1"># warp put here for now, but should probably be moved to earlier function</span>
+
+    <span class="c1"># projecting fixed DEM to Yukon Albers (in case it is not yet)</span>
     <span class="n">gdal</span><span class="o">.</span><span class="n">Warp</span><span class="p">(</span>
         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">testing_dem_path</span><span class="si">}</span><span class="s2">_proj.tif"</span><span class="p">,</span>
         <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">testing_dem_path</span><span class="si">}</span><span class="s2">_fixed.tif"</span><span class="p">,</span>
@@ -685,7 +912,7 @@
 
 
 <div class="viewcode-block" id="stream_gen">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.stream_gen">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.stream_gen">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">stream_gen</span><span class="p">(</span><span class="n">wkdir</span><span class="p">,</span> <span class="n">dem_file</span><span class="p">,</span> <span class="n">threshold</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Processes preprocessed DEM to create stream network and other intermediate outputs.</span>
@@ -702,6 +929,8 @@
 <span class="sd">        Name of the preprocessed DEM file, not including the .tif ending</span>
 <span class="sd">    threshold : int or float</span>
 <span class="sd">        Flow accumulation threshold in number of cells.</span>
+<span class="sd">    wkdir : str</span>
+<span class="sd">        Absolute path of folder where outputs should be saved</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -712,7 +941,7 @@
     <span class="n">wbe</span> <span class="o">=</span> <span class="n">wbw</span><span class="o">.</span><span class="n">WbEnvironment</span><span class="p">()</span>
     <span class="n">wbe</span><span class="o">.</span><span class="n">working_directory</span> <span class="o">=</span> <span class="n">wkdir</span>
 
-    <span class="c1"># creating whitebox toolbox env so I can use the olympic smoothing tool</span>
+    <span class="c1"># creating whitebox toolbox env so the olympic smoothing tool can be used</span>
     <span class="n">wbt</span> <span class="o">=</span> <span class="n">whitebox</span><span class="o">.</span><span class="n">WhiteboxTools</span><span class="p">()</span>
 
     <span class="c1"># wbt requires a working dir to put the outputs</span>
@@ -727,7 +956,7 @@
     <span class="p">)</span>
 
     <span class="c1"># olympic smoothing filter to remove noise</span>
-    <span class="c1"># the filter size is rather arbitrary at this point</span>
+    <span class="c1"># the filter size is rather arbitrary at this point, could be experimented with</span>
     <span class="n">wbt</span><span class="o">.</span><span class="n">olympic_filter</span><span class="p">(</span>
         <span class="n">i</span><span class="o">=</span><span class="s2">"dem_nodata.tif"</span><span class="p">,</span> <span class="n">filterx</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">filtery</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">output</span><span class="o">=</span><span class="s2">"olympic_dem.tif"</span>
     <span class="p">)</span>
@@ -735,7 +964,7 @@
     <span class="c1"># reading in output to wbe environment</span>
     <span class="n">olympic_dem</span> <span class="o">=</span> <span class="n">wbe</span><span class="o">.</span><span class="n">read_raster</span><span class="p">(</span><span class="s2">"olympic_dem.tif"</span><span class="p">)</span>
 
-    <span class="c1"># breached and then filled</span>
+    <span class="c1"># DEM depressions are breached and then filled</span>
     <span class="c1"># breach distance is currently the default shown in the whitbox documentation</span>
     <span class="n">wbe</span><span class="o">.</span><span class="n">hydrology</span><span class="o">.</span><span class="n">depressions_storage</span><span class="o">.</span><span class="n">breach_depressions_least_cost</span><span class="p">(</span>
         <span class="n">dem</span><span class="o">=</span><span class="n">olympic_dem</span><span class="p">,</span>
@@ -744,7 +973,7 @@
         <span class="n">output</span><span class="o">=</span><span class="s2">"breached.tif"</span><span class="p">,</span>
     <span class="p">)</span>
 
-    <span class="c1"># reading in filled dem</span>
+    <span class="c1"># reading in breach and filled dem</span>
     <span class="n">dem_filled</span> <span class="o">=</span> <span class="n">wbe</span><span class="o">.</span><span class="n">read_raster</span><span class="p">(</span><span class="s2">"breached.tif"</span><span class="p">)</span>
 
     <span class="c1"># creating D8 flow direction</span>
@@ -781,15 +1010,16 @@
 
 
 
+<span class="c1"># %% Charles</span>
 <span class="c1"># -----------------------------------------------------------</span>
 <span class="c1"># AOI, watershed intersection, and output directory tools</span>
 <span class="c1"># Charles</span>
 <span class="c1"># -----------------------------------------------------------</span>
 
-<div class="viewcode-block" id="aoi_selector">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.aoi_selector">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">aoi_selector</span><span class="p">(</span><span class="n">xmin</span><span class="p">,</span> <span class="n">ymin</span><span class="p">,</span> <span class="n">xmax</span><span class="p">,</span> <span class="n">ymax</span><span class="p">,</span> <span class="n">crs</span><span class="o">=</span><span class="s2">"EPSG:3578"</span><span class="p">):</span>
 
+<div class="viewcode-block" id="aoi_selector">
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.aoi_selector">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">aoi_selector</span><span class="p">(</span><span class="n">xmin</span><span class="p">,</span> <span class="n">ymin</span><span class="p">,</span> <span class="n">xmax</span><span class="p">,</span> <span class="n">ymax</span><span class="p">,</span> <span class="n">crs</span><span class="o">=</span><span class="s2">"EPSG:3578"</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    SUMMARY.</span>
 
@@ -804,15 +1034,14 @@
 <span class="sd">    ymax : Int or float</span>
 <span class="sd">        The maximum y-coordinate of the bounding box</span>
 <span class="sd">    crs : String, optional</span>
-<span class="sd">        The projection desired. The default is "EPSG:3579".</span>
+<span class="sd">        The projection desired. The default is "EPSG:3578".</span>
 
 <span class="sd">    Author: Charles</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    A defined bounding box</span>
-<span class="sd">    </span>
-<span class="sd">    Author: Charles</span>
+
 <span class="sd">    """</span>
 
     <span class="k">if</span> <span class="n">xmin</span> <span class="o">&gt;=</span> <span class="n">xmax</span> <span class="ow">or</span> <span class="n">ymin</span> <span class="o">&gt;=</span> <span class="n">ymax</span><span class="p">:</span>
@@ -827,7 +1056,7 @@
 
 
 <div class="viewcode-block" id="find_watershed_files">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.find_watershed_files">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.find_watershed_files">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">find_watershed_files</span><span class="p">(</span><span class="n">directory</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Identify and retrieve GeoPackage files from a specified directory.</span>
@@ -847,8 +1076,7 @@
 <span class="sd">    -------</span>
 <span class="sd">    Dictionary where keys are watershed names,</span>
 <span class="sd">    and values are their corresponding file paths.</span>
-<span class="sd">    </span>
-<span class="sd">    Author: Charles</span>
+
 <span class="sd">    """</span>
 
     <span class="n">directory</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
@@ -871,7 +1099,7 @@
 
 
 <div class="viewcode-block" id="shedfinder">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.shedfinder">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.shedfinder">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">shedfinder</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">watersheds</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Finds watersheds that intersect the chosen AOI</span>
@@ -900,8 +1128,7 @@
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">    If the AOI or watershed gpkg file is not projected</span>
-<span class="sd">    </span>
-<span class="sd">    Author: Charles</span>
+
 <span class="sd">    """</span>
 
     <span class="n">intersections</span> <span class="o">=</span> <span class="p">{}</span>
@@ -928,7 +1155,7 @@
 
 
 <div class="viewcode-block" id="watershedfiler">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.watershedfiler">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.watershedfiler">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">watershedfiler</span><span class="p">(</span><span class="n">intersections</span><span class="p">,</span> <span class="n">desired_output_directory</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Finds watersheds that intersect the chosen AOI</span>
@@ -957,8 +1184,7 @@
 <span class="sd">    ------</span>
 <span class="sd">    ValueError</span>
 <span class="sd">    If the AOI or watershed gpkg file is not projected</span>
-<span class="sd">    </span>
-<span class="sd">    Author: Charles</span>
+
 <span class="sd">    """</span>
 
     <span class="n">output_directory</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">desired_output_directory</span><span class="p">)</span>
@@ -986,12 +1212,12 @@
 
 
 <div class="viewcode-block" id="select_watersheds">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.select_watersheds">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.select_watersheds">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">select_watersheds</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">input_directory</span><span class="p">,</span> <span class="n">output_directory</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Select and save all the watershed features which intersect the AOI.</span>
 
-<span class="sd">    Calls on the other functions to select intersecting watersheds and save </span>
+<span class="sd">    Calls on the other functions to select intersecting watersheds and save</span>
 <span class="sd">    them into an output directory.</span>
 
 <span class="sd">    Author: Charles</span>
@@ -1023,7 +1249,7 @@
 
 <span class="sd">    ValueError</span>
 <span class="sd">        If a watershed is not projected</span>
-<span class="sd">    </span>
+
 <span class="sd">    Author: Charles</span>
 <span class="sd">    """</span>
     <span class="n">watersheds</span> <span class="o">=</span> <span class="n">find_watershed_files</span><span class="p">(</span><span class="n">input_directory</span><span class="p">)</span>
@@ -1036,8 +1262,58 @@
 
 
 
+<div class="viewcode-block" id="watershed_mosaicker">
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.watershed_mosaicker">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">watershed_mosaicker</span><span class="p">(</span><span class="n">selected_watersheds</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Turn the selected watersheds into one polygon</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    selected_watersheds : list</span>
+<span class="sd">        File paths to the watersheds GPKG files selected by the last tool.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    GeoDataFrame</span>
+<span class="sd">        Large watershed polygon</span>
+<span class="sd">    """</span>
+
+    <span class="n">watershed_polygons</span> <span class="o">=</span> <span class="p">[]</span>
+
+    <span class="k">for</span> <span class="n">filepath</span> <span class="ow">in</span> <span class="n">selected_watersheds</span><span class="p">:</span>
+
+        <span class="n">watershed</span> <span class="o">=</span> <span class="n">gpd</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">filepath</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">watershed</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+            <span class="k">continue</span>
+
+        <span class="k">if</span> <span class="n">watershed</span><span class="o">.</span><span class="n">crs</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Watershed has no CRS: </span><span class="si">{</span><span class="n">filepath</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+        <span class="n">watershed</span> <span class="o">=</span> <span class="n">watershed</span><span class="o">.</span><span class="n">to_crs</span><span class="p">(</span><span class="s2">"EPSG:3578"</span><span class="p">)</span>
+
+        <span class="n">geometries</span> <span class="o">=</span> <span class="n">watershed</span><span class="o">.</span><span class="n">geometry</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span>
+        <span class="n">geometries</span> <span class="o">=</span> <span class="n">geometries</span><span class="p">[</span><span class="o">~</span><span class="n">geometries</span><span class="o">.</span><span class="n">is_empty</span><span class="p">]</span>
+
+        <span class="k">for</span> <span class="n">geometry</span> <span class="ow">in</span> <span class="n">geometries</span><span class="p">:</span>
+            <span class="n">watershed_polygons</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">geometry</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">watershed_polygons</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"No watersheds"</span><span class="p">)</span>
+
+    <span class="n">watershed_boundary</span> <span class="o">=</span> <span class="n">unary_union</span><span class="p">(</span><span class="n">watershed_polygons</span><span class="p">)</span>
+
+    <span class="n">watershed_aoi</span> <span class="o">=</span> <span class="n">gpd</span><span class="o">.</span><span class="n">GeoDataFrame</span><span class="p">(</span>
+        <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">]},</span> <span class="n">geometry</span><span class="o">=</span><span class="p">[</span><span class="n">watershed_boundary</span><span class="p">],</span> <span class="n">crs</span><span class="o">=</span><span class="s2">"EPSG:3578"</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">watershed_aoi</span></div>
+
+
+
 <div class="viewcode-block" id="output_downloader">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.output_downloader">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.output_downloader">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">output_downloader</span><span class="p">(</span>
     <span class="n">output_directory</span><span class="p">,</span> <span class="n">selected_watersheds</span><span class="p">,</span> <span class="n">hydrology_outputs</span><span class="p">,</span> <span class="n">imagery_files</span>
 <span class="p">):</span>
@@ -1046,7 +1322,7 @@
 <span class="sd">    output directory.</span>
 
 <span class="sd">    This function collects the outputs produced throughout the code.</span>
-<span class="sd">    Files are copied into separate subdirectories so that they are </span>
+<span class="sd">    Files are copied into separate subdirectories so that they are</span>
 <span class="sd">    automatically organized into a partitioned data structure!</span>
 
 <span class="sd">    Author: Charles</span>
@@ -1084,8 +1360,7 @@
 <span class="sd">    ------</span>
 <span class="sd">    FileNotFoundError</span>
 <span class="sd">        If one of the hydrological rasters or vectors is nonexistent.</span>
-<span class="sd">        </span>
-<span class="sd">    Author: Charles</span>
+
 <span class="sd">    """</span>
 
     <span class="n">output_directory</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_directory</span><span class="p">)</span>
@@ -1125,7 +1400,7 @@
             <span class="n">destination</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">source</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">())</span>
             <span class="n">final_hydro</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">destination</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"No hydrological output file"</span><span class="p">)</span>
+            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="s2">"No hydrological output file"</span><span class="p">)</span>
 
     <span class="n">output_files</span><span class="p">[</span><span class="s2">"hydrology"</span><span class="p">]</span> <span class="o">=</span> <span class="n">final_hydro</span>
 
@@ -1150,8 +1425,11 @@
 
 
 
+<span class="c1"># %% Config function</span>
+
+
 <div class="viewcode-block" id="getconfig">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.getconfig">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.getconfig">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">getconfig</span><span class="p">(</span><span class="n">cfg_path</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Open config file and read contents.</span>
@@ -1184,7 +1462,9 @@
         <span class="n">directory</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Dir"</span><span class="p">,</span> <span class="s2">"directory"</span><span class="p">)</span>
         <span class="n">threshold</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Hydro"</span><span class="p">,</span> <span class="s2">"flow_accum_threshold"</span><span class="p">)</span>
         <span class="c1"># this should not be necessary once Samuel's code is added</span>
-        <span class="n">dem_name</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Input"</span><span class="p">,</span> <span class="s2">"dem_file"</span><span class="p">,</span> <span class="n">fallback</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="c1"># fallback allows the user to use a dir containing the dems instesd of just the dem</span>
+        <span class="n">dem_name</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="s2">"Input"</span><span class="p">,</span> <span class="s2">"dem_file"</span><span class="p">,</span> <span class="n">fallback</span><span class="o">=</span><span class="s2">""</span>
+        <span class="p">)</span>  <span class="c1"># fallback allows the user to use a dir containing the dems instesd of just the dem</span>
         <span class="n">dem_tiles_directory</span> <span class="o">=</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Input"</span><span class="p">,</span> <span class="s2">"dem_tiles_directory"</span><span class="p">,</span> <span class="n">fallback</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
 
         <span class="c1"># AOI settings</span>
@@ -1193,7 +1473,7 @@
             <span class="s2">"ymin"</span><span class="p">:</span> <span class="n">config</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span><span class="s2">"AOI"</span><span class="p">,</span> <span class="s2">"ymin"</span><span class="p">),</span>
             <span class="s2">"xmax"</span><span class="p">:</span> <span class="n">config</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span><span class="s2">"AOI"</span><span class="p">,</span> <span class="s2">"xmax"</span><span class="p">),</span>
             <span class="s2">"ymax"</span><span class="p">:</span> <span class="n">config</span><span class="o">.</span><span class="n">getfloat</span><span class="p">(</span><span class="s2">"AOI"</span><span class="p">,</span> <span class="s2">"ymax"</span><span class="p">),</span>
-            <span class="s2">"crs"</span><span class="p">:</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"AOI"</span><span class="p">,</span> <span class="s2">"crs"</span><span class="p">,</span> <span class="n">fallback</span><span class="o">=</span><span class="s2">"EPSG:3579"</span><span class="p">),</span>
+            <span class="s2">"crs"</span><span class="p">:</span> <span class="n">config</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"AOI"</span><span class="p">,</span> <span class="s2">"crs"</span><span class="p">,</span> <span class="n">fallback</span><span class="o">=</span><span class="s2">"EPSG:3578"</span><span class="p">),</span>
         <span class="p">}</span>
 
         <span class="c1"># Watershed files used for the processing</span>
@@ -1268,21 +1548,61 @@
 
 
 
+<span class="c1"># %% Final Planet function</span>
+
+
 <span class="c1"># ===========================================================</span>
-<span class="c1"># Planetimaginator3000 function (used to be my main function)</span>
+<span class="c1"># Planetimaginator3000 function</span>
 <span class="c1"># ===========================================================</span>
 <div class="viewcode-block" id="planet_imagery">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.planet_imagery">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.planet_imagery">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">planet_imagery</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">planet_settings</span><span class="p">,</span> <span class="n">directory</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Run Planet imagery search using configuration inputs.</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Run the Planet imagery workflow using configuration settings.</span>
+
+<span class="sd">    Prompt for an API key, validate settings, search and rank scenes by</span>
+<span class="sd">    cloud cover, preview the composite order and optionally download it.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    aoi : geopandas.GeoDataFrame or dict</span>
+<span class="sd">        Watershed area of interest accepted by normalize_aoi.</span>
+<span class="sd">    planet_settings : dict</span>
+<span class="sd">        Parsed Planet configuration values: start and end dates; cloud</span>
+<span class="sd">        and min_cover percentages; view, sun_az, sat_az and sun_elev</span>
+<span class="sd">        filters in degrees (or None); quality flag; limit and count scene</span>
+<span class="sd">        limits; bundle name; output folder; and submit_order flag.</span>
+<span class="sd">    directory : str or pathlib.Path</span>
+<span class="sd">        Base working directory used to resolve the imagery output folder.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    list of pathlib.Path or None</span>
+<span class="sd">        Paths to downloaded imagery on success, an empty list for a</span>
+<span class="sd">        preview-only run, or None when no scenes meet the search criteria.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    ValueError</span>
+<span class="sd">        If the API key is missing, the AOI is invalid, or configuration</span>
+<span class="sd">        values fail validation.</span>
+<span class="sd">    KeyError</span>
+<span class="sd">        If a required configuration key is missing.</span>
+<span class="sd">    RuntimeError</span>
+<span class="sd">        If order processing fails as described in order_composite.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    The minimum footprint coverage filter is applied to each scene, not</span>
+<span class="sd">    only to the final composite. [8],[9]</span>
 
 <span class="sd">    Author: Malcolm</span>
 <span class="sd">    """</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== WheresMyWater: Planet Imagery Finder ==="</span><span class="p">)</span>
 
-    <span class="c1"># API key</span>
-    <span class="n">api_key</span> <span class="o">=</span> <span class="n">getpass</span><span class="p">(</span><span class="s2">"Planet API key (hidden input): "</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="c1"># API key entry</span>
+    <span class="n">api_key</span> <span class="o">=</span> <span class="n">getpass</span><span class="p">(</span><span class="s2">"Planet API key: "</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="c1"># </span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">api_key</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"A Planet API key is required."</span><span class="p">)</span>
@@ -1337,7 +1657,7 @@
     <span class="nb">print</span><span class="p">(</span><span class="s2">"Imagery will be saved to:"</span><span class="p">,</span> <span class="n">output</span><span class="p">)</span>
 
     <span class="c1"># ------------------------------------------------------</span>
-    <span class="c1"># Search Planet API for real</span>
+    <span class="c1"># Search Planet API for real </span>
     <span class="c1"># ------------------------------------------------------</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Searching Planet..."</span><span class="p">)</span>
@@ -1374,17 +1694,17 @@
 
     <span class="n">polygon</span> <span class="o">=</span> <span class="n">shape</span><span class="p">(</span><span class="n">aoi</span><span class="p">)</span>
 
-    <span class="n">suitable</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">suitable</span> <span class="o">=</span> <span class="p">[</span> <span class="c1"># keep al the scenes that meet the minimum footprint ceverage [7],10]</span>
         <span class="n">scene</span>
         <span class="k">for</span> <span class="n">scene</span> <span class="ow">in</span> <span class="n">scenes</span>
         <span class="k">if</span> <span class="p">(</span><span class="n">polygon</span><span class="o">.</span><span class="n">intersection</span><span class="p">(</span><span class="n">shape</span><span class="p">(</span><span class="n">scene</span><span class="p">[</span><span class="s2">"geometry"</span><span class="p">]))</span><span class="o">.</span><span class="n">area</span> <span class="o">/</span> <span class="n">polygon</span><span class="o">.</span><span class="n">area</span> <span class="o">*</span> <span class="mi">100</span><span class="p">)</span>
-        <span class="o">&gt;=</span> <span class="n">min_cover</span>
+        <span class="o">&gt;=</span> <span class="n">min_cover</span> <span class="c1"># checks each scene individually (this checks each whole scene, not just the cloud free parts)</span>
     <span class="p">]</span>
 
     <span class="c1"># Select scenes with the lowest cloud cover first</span>
-    <span class="n">suitable</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="s2">"properties"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cloud_cover"</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">suitable</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="p">[</span><span class="s2">"properties"</span><span class="p">]</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"cloud_cover"</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span> <span class="c1"># Lambda sorts by cloud cover and makes missing values 100% [10]</span>
 
-    <span class="n">selected</span> <span class="o">=</span> <span class="n">suitable</span><span class="p">[:</span><span class="n">count</span><span class="p">]</span>
+    <span class="n">selected</span> <span class="o">=</span> <span class="n">suitable</span><span class="p">[:</span><span class="n">count</span><span class="p">]</span> <span class="c1"># only keep the number of scenes requested by the user based on their imput</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="s2">"Selected scenes:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">selected</span><span class="p">))</span>
 
@@ -1417,7 +1737,7 @@
     <span class="c1"># Double check before downloading</span>
     <span class="c1"># ------------------------------------------------------</span>
 
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">submit_order</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">submit_order</span><span class="p">:</span> <span class="c1"># only orders if user enabled it in the config file</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"Preview only. No order submitted."</span><span class="p">)</span>
         <span class="k">return</span> <span class="p">[]</span>
 
@@ -1438,61 +1758,14 @@
 
 
 
+<span class="c1"># %% Main function</span>
 <span class="c1"># ==========================================================</span>
 <span class="c1"># Main Program - Combined Group Components</span>
 <span class="c1"># ==========================================================</span>
 
 
-<div class="viewcode-block" id="AOI_query_time">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.AOI_query_time">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">AOI_query_time</span><span class="p">(</span><span class="n">crs</span><span class="o">=</span><span class="s2">"EPSG:3579"</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""</span>
-
-<span class="sd">    Prompts the user to define minimum and maximum x and y coordinates to</span>
-<span class="sd">    define the bounding box. These coordinates will be used to create the </span>
-<span class="sd">    AOI shapefile.</span>
-
-<span class="sd">    Parameters</span>
-<span class="sd">    ----------</span>
-<span class="sd">    crs : str, optional</span>
-<span class="sd">        Coordinate reference system used for the AOI bounding</span>
-<span class="sd">        coordinates. Defaults to "EPSG:3578".</span>
-
-<span class="sd">    Returns</span>
-<span class="sd">    -------</span>
-<span class="sd">    geopandas.GeoDataFrame</span>
-<span class="sd">        GeoDataFrame containing the desired AOI as a polygon.</span>
-<span class="sd">        </span>
-<span class="sd">    Raises</span>
-<span class="sd">    ------</span>
-<span class="sd">    ValueError</span>
-<span class="sd">        If the entered coordinates cannot be converted to</span>
-<span class="sd">        numerical values or if the bounding coordinates are invalid.</span>
-<span class="sd">        </span>
-<span class="sd">    Prompt the user to select their AOI bounding-box coordinates.</span>
-
-<span class="sd">    Author: Charles</span>
-<span class="sd">    """</span>
-
-    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Please define your area of interest (AOI) ==="</span><span class="p">)</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">"Enter AOI bounding coordinates"</span><span class="p">)</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Coordinate system: </span><span class="si">{</span><span class="n">crs</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-
-    <span class="n">xmin</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">input</span><span class="p">(</span><span class="s2">"Minimum X-coordinate (xmin): "</span><span class="p">))</span>
-    <span class="n">ymin</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">input</span><span class="p">(</span><span class="s2">"Minimum Y-coordinate (ymin): "</span><span class="p">))</span>
-    <span class="n">xmax</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">input</span><span class="p">(</span><span class="s2">"Maximum X-coordinate (xmax): "</span><span class="p">))</span>
-    <span class="n">ymax</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="nb">input</span><span class="p">(</span><span class="s2">"Maximum Y-coordinate (ymax): "</span><span class="p">))</span>
-
-    <span class="n">aoi</span> <span class="o">=</span> <span class="n">aoi_selector</span><span class="p">(</span><span class="n">xmin</span><span class="p">,</span> <span class="n">ymin</span><span class="p">,</span> <span class="n">xmax</span><span class="p">,</span> <span class="n">ymax</span><span class="p">,</span> <span class="n">crs</span><span class="p">)</span>
-
-    <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">AOI successfully created."</span><span class="p">)</span>
-
-    <span class="k">return</span> <span class="n">aoi</span></div>
-
-
-
 <div class="viewcode-block" id="main">
-<a class="viewcode-back" href="../Report4_WorkingCode.html#Report4_WorkingCode.main">[docs]</a>
+<a class="viewcode-back" href="../FINAL_WORKING_CODE.html#FINAL_WORKING_CODE.main">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
 <span class="w">    </span><span class="sd">"""Run the combined WheresMyWater tool.</span>
 
@@ -1523,14 +1796,14 @@
         <span class="n">run_planet</span><span class="p">,</span>
         <span class="n">run_hydro</span><span class="p">,</span>
         <span class="n">aoi_definition</span><span class="p">,</span>
-        <span class="n">watershed_files</span><span class="p">,</span> 
+        <span class="n">watershed_files</span><span class="p">,</span>
         <span class="n">dem_tiles_directory</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">=</span> <span class="n">getconfig</span><span class="p">(</span><span class="n">configfile</span><span class="p">)</span>
 
     <span class="c1"># Prepare working directory</span>
 
     <span class="n">directory</span> <span class="o">=</span> <span class="p">(</span>
-    <span class="n">Path</span><span class="p">(</span><span class="n">configfile</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
+        <span class="n">Path</span><span class="p">(</span><span class="n">configfile</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="n">Path</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span><span class="o">.</span><span class="n">expanduser</span><span class="p">()</span>
     <span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
 
     <span class="n">directory</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -1552,24 +1825,22 @@
     <span class="p">)</span>
 
     <span class="c1"># Find watersheds intersecting the AOI</span>
-    <span class="n">watershed_input</span> <span class="o">=</span> <span class="p">(</span>
-        <span class="n">directory</span> <span class="o">/</span> <span class="n">watershed_files</span><span class="p">[</span><span class="s2">"input_directory"</span><span class="p">]</span>
-    <span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+    <span class="n">watershed_input</span> <span class="o">=</span> <span class="p">(</span><span class="n">directory</span> <span class="o">/</span> <span class="n">watershed_files</span><span class="p">[</span><span class="s2">"input_directory"</span><span class="p">])</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
 
     <span class="n">watershed_output</span> <span class="o">=</span> <span class="p">(</span>
         <span class="n">directory</span> <span class="o">/</span> <span class="n">watershed_files</span><span class="p">[</span><span class="s2">"output_directory"</span><span class="p">]</span> <span class="o">/</span> <span class="n">run_id</span>
     <span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
 
-    <span class="n">selected_watersheds</span> <span class="o">=</span> <span class="n">select_watersheds</span><span class="p">(</span>
-        <span class="n">aoi</span><span class="p">,</span>
-        <span class="n">watershed_input</span><span class="p">,</span>
-        <span class="n">watershed_output</span>
-    <span class="p">)</span>
+    <span class="n">selected_watersheds</span> <span class="o">=</span> <span class="n">select_watersheds</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">watershed_input</span><span class="p">,</span> <span class="n">watershed_output</span><span class="p">)</span>
 
     <span class="k">if</span> <span class="ow">not</span> <span class="n">selected_watersheds</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"No watersheds intersect the AOI."</span><span class="p">)</span>
 
     <span class="nb">print</span><span class="p">(</span><span class="s2">"Selected watersheds:"</span><span class="p">,</span> <span class="n">selected_watersheds</span><span class="p">)</span>
+
+    <span class="n">watershed_aoi</span> <span class="o">=</span> <span class="n">watershed_mosaicker</span><span class="p">(</span><span class="n">selected_watersheds</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"Unified watershed polygon has been created"</span><span class="p">)</span>
 
     <span class="n">threshold_int</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">threshold</span><span class="p">)</span>
 
@@ -1580,7 +1851,7 @@
 
     <span class="n">imagery_files</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">hydro_outputs</span> <span class="o">=</span> <span class="p">{}</span>
-    
+
     <span class="c1"># ------------------------------------------------------</span>
     <span class="c1"># Samuel's DEM component</span>
     <span class="c1"># ------------------------------------------------------</span>
@@ -1597,10 +1868,7 @@
 
             <span class="n">dem_input</span> <span class="o">=</span> <span class="n">directory</span> <span class="o">/</span> <span class="n">dem_tiles_directory</span>
 
-            <span class="n">merged_dem</span> <span class="o">=</span> <span class="n">mosaic</span><span class="p">(</span>
-                <span class="nb">str</span><span class="p">(</span><span class="n">dem_input</span><span class="p">),</span>
-                <span class="nb">str</span><span class="p">(</span><span class="n">dem_output</span><span class="p">)</span>
-            <span class="p">)</span>
+            <span class="n">merged_dem</span> <span class="o">=</span> <span class="n">mosaic</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">dem_input</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">dem_output</span><span class="p">))</span>
 
         <span class="c1"># Otherwise use an existing DEM</span>
         <span class="k">else</span><span class="p">:</span>
@@ -1617,11 +1885,7 @@
             <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span><span class="n">merged_dem</span><span class="p">)</span>
 
         <span class="c1"># Clip the DEM using Charles's AOI</span>
-        <span class="n">clipped_dem</span> <span class="o">=</span> <span class="n">clip_image</span><span class="p">(</span>
-            <span class="nb">str</span><span class="p">(</span><span class="n">merged_dem</span><span class="p">),</span>
-            <span class="n">aoi</span><span class="p">,</span>
-            <span class="nb">str</span><span class="p">(</span><span class="n">dem_output</span><span class="p">)</span>
-        <span class="p">)</span>
+        <span class="n">clipped_dem</span> <span class="o">=</span> <span class="n">clip_dem</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">merged_dem</span><span class="p">),</span> <span class="n">watershed_aoi</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">dem_output</span><span class="p">))</span>
 
         <span class="nb">print</span><span class="p">(</span><span class="s2">"DEM preparation completed."</span><span class="p">)</span>
 
@@ -1662,11 +1926,14 @@
     <span class="c1"># ------------------------------------------------------</span>
 
     <span class="k">if</span> <span class="n">run_planet</span><span class="p">:</span>
+        <span class="n">watershed_aoi_bbox</span> <span class="o">=</span> <span class="n">box</span><span class="p">(</span><span class="o">*</span><span class="n">watershed_aoi</span><span class="o">.</span><span class="n">total_bounds</span><span class="p">)</span>
+        <span class="n">aoi_bbox_gdf</span> <span class="o">=</span> <span class="n">gpd</span><span class="o">.</span><span class="n">GeoDataFrame</span><span class="p">(</span>
+            <span class="n">geometry</span><span class="o">=</span><span class="p">[</span><span class="n">watershed_aoi_bbox</span><span class="p">],</span> <span class="n">crs</span><span class="o">=</span><span class="n">watershed_aoi</span><span class="o">.</span><span class="n">crs</span>
+        <span class="p">)</span>
 
         <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">Starting Planet imagery component..."</span><span class="p">)</span>
-        <span class="n">imagery_files</span> <span class="o">=</span> <span class="n">planet_imagery</span><span class="p">(</span><span class="n">aoi</span><span class="p">,</span> <span class="n">planet_settings</span><span class="p">,</span> <span class="n">directory</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+        <span class="n">imagery_files</span> <span class="o">=</span> <span class="n">planet_imagery</span><span class="p">(</span><span class="n">aoi_bbox_gdf</span><span class="p">,</span> <span class="n">planet_settings</span><span class="p">,</span> <span class="n">directory</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span> <span class="c1"># uses empty list if no scenes are found</span>
         <span class="nb">print</span><span class="p">(</span><span class="s2">"Planet imagery component finished."</span><span class="p">)</span>
-
 
     <span class="c1"># ------------------------------------------------------</span>
     <span class="c1"># Combined outputs</span>
@@ -1747,7 +2014,7 @@
       <div class="clearer"></div>
     </div>
     <div class="footer">
-      &#169;2026, Stella McTaggart, Malcolm Smith Robson, Samuel Galazka, Charles Pianosi.
+      &#169;2026, Samuel Galazka, Stella McTaggart, Charles Pianosi, Malcolm Smith Robson.
       
       |
       Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.1.0</a>
