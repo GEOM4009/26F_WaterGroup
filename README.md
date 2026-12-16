@@ -167,7 +167,11 @@ Final_Outputs/
 	Planet_Imagery/
 		All .tif files of the Planet download will be found here
 ## Developers and contact information
+
 Samuel Galazka (DEM clipping and mosaicking) – samgalazka@gmail.com
+
 Stella McTaggart (Hydrological processing) – mctaggartstella@gmail.com
+
 Charles Pianosi (AOI definition & file organization) – chaspianosi@gmail.com
+
 Malcolm Smith Robson (Planet imagery workflow) - Malcolmfc11@gmail.com
