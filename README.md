@@ -161,15 +161,15 @@ Error: The resulting stream network does not look right / there are way too many
 Likely cause:  The most likely reason is that the flow accumulation threshold is set too low. To fix this you should try a higher value (start with a value between 5,000 and 15,000) by changing the “flow_accum_threshold” parameter in the config file.  
 ## Output Files
 The final outputs are organized as follows:
-Final_Outputs/  
-	Watersheds/  
-		*.gpkg watershed files selected as intersecting the AOI are found here.*  
-	Hydrological_Analysis_Files/  
-		*Flow_accum.tif*  
-		*stream_raster.tif*  
-		*streams.gpkg*  
-	Planet_Imagery/  
-		*All .tif files of the Planet download will be found here*  
+-Final_Outputs/  
+	-Watersheds/  
+		-*.gpkg watershed files selected as intersecting the AOI are found here.*  
+	-Hydrological_Analysis_Files/  
+		-*Flow_accum.tif*  
+		-*stream_raster.tif*  
+		-*streams.gpkg*  
+	-Planet_Imagery/  
+		-*All .tif files of the Planet download will be found here*  
 ## Developers and contact information
 
 Samuel Galazka (DEM clipping and mosaicking) – samgalazka@gmail.com
