@@ -150,17 +150,18 @@ The order is previewed before any actual submission. If ordering is enabled, the
 All file outputs are saved into a directory where they are automatically organized into watershed, hydrological, or imagery files.
 
 ## Troubleshooting
-Error: “FutureWarning: Neither gdal.UseExceptions() nor gdal.DontUseExceptions() has been explicitly called. In GDAL 4.0, exceptions will be enabled by default.
+**Error:** “FutureWarning: Neither gdal.UseExceptions() nor gdal.DontUseExceptions() has been explicitly called. In GDAL 4.0, exceptions will be enabled by default.
 warnings.warn(”?   
-Likely Cause: This warning is a notice by GDAL that in future versions exceptions will be displayed, but for now the code has not specified if exceptions should be enabled or not. This is not an issue for this script. If you want to enable exceptions you can add gdal.UseExceptions() as a line at the start of the proc_dem() function.  
+**Likely Cause:** This warning is a notice by GDAL that in future versions exceptions will be displayed, but for now the code has not specified if exceptions should be enabled or not. This is not an issue for this script. If you want to enable exceptions you can add gdal.UseExceptions() as a line at the start of the proc_dem() function.  
 
-Error: RaiseValueError: NO Watersheds in the AOI when I have run the code?  
-Likely cause: Wrong file directory, file directory is empty.  
+**Error:** RaiseValueError: NO Watersheds in the AOI when I have run the code?  
+**Likely cause:** Wrong file directory, file directory is empty.  
 
-Error: The resulting stream network does not look right / there are way too many streams. Why is that and what should I do to fix it?  
-Likely cause:  The most likely reason is that the flow accumulation threshold is set too low. To fix this you should try a higher value (start with a value between 5,000 and 15,000) by changing the “flow_accum_threshold” parameter in the config file.  
+**Error:** The resulting stream network does not look right / there are way too many streams. Why is that and what should I do to fix it?  
+**Likely cause:**  The most likely reason is that the flow accumulation threshold is set too low. To fix this you should try a higher value (start with a value between 5,000 and 15,000) by changing the “flow_accum_threshold” parameter in the config file.  
+
 ## Output Files
-The final outputs are organized as follows:
+The final outputs are organized as follows:  
 -Final_Outputs/  
 	---Watersheds/  
 		------*.gpkg watershed files selected as intersecting the AOI are found here.*  
