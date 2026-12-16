@@ -1,4 +1,4 @@
-WheresMyWater
+===WheresMyWater===
 
 WheresMyWater is a tool designed in Python to generate stream networks and Planet imagery as they pertain to watersheds. The tool was designed for use in the Yukon but could easily be adapted for any other region using a projected coordinate system.
 The code in its totality is constituted of four main components:
