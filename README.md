@@ -46,15 +46,14 @@ pip install planet whitebox whitebox-workflows
 
 ## User Input Requirements
 1. Area of Interest (AOI)
-The AOI is made as a box using the shapely package, with coordinates defined in the configuration file by the user.
-The default CRS is: EPSG:3578
-The AOI is used to identify intersecting watershed features.
+The AOI is made as a box using the shapely package, with coordinates defined in the configuration file by the user. The main use of the AOI is to identify watersheds that intersect it.
+The default CRS (projection) is: EPSG:3578
 
 2. Watersheds
 Watershed files must be GeoPackage (.gpkg) files.
 All GeoPackage files must:
-•	Contain valid geometries.
-•	Have a defined coordinate reference system (projected).
+1. Contain valid geometries.
+2. Have a defined coordinate reference system (be projected).
 The code will automatically identify watersheds in the directory which intersect the AOI.
 
 3. Digital Elevation Models (DEMs)
@@ -62,10 +61,10 @@ The hydrological analysis component requires elevation data in GeoTIFF (.tif) fo
 The code supports two methods of DEM selection:
 1: Mosaicking multiple DEM tiles
 This means the intersecting DEM tiles will be selected and mosaicked for hydrological processing.
-2.
+2. Choosing a pre-made DEM
 A path to an existing DEM can be specified by the user in lieu of the first workflow.
 
-4. PlanetScope satellite imagery
+4. Planet satellite imagery
 The Planet imagery component requires an active planet account, a valid Planet API key, valid acquisition dates, and the pre-defined AOI.
 The Planet API key is entered securely through a password-style prompt when the imagery component runs.
 
@@ -120,7 +119,7 @@ It is possible to download Planet imagery without running any hydrological proce
 ## Workflow Description
 ### Steps
 1. AOI selection and watershed identification
-The user will define the minimum and maximum cooradinates of the AOI, which will create a polygon. Watershed features intersecting the AOI will be selected and saved as individual files. The selected watershed polygons are then combined into one unified watershed boundary using a geometric union. This new unified boundary is used as the “AOI” for the rest of the workflow.
+The user will define the minimum and maximum coordinates of the AOI, which will create a polygon. Watershed features intersecting the AOI will be selected and saved as individual files. The selected watershed polygons are then combined into one unified watershed boundary using a geometric union. This new unified boundary is used as the “AOI” for the rest of the workflow.
 2. DEM preparation
 The DEM component supports both individual DEM tiles and pre-existing elevation rasters. When DEM tiles are supplied, they are mosaicked into one raster using Rasterio. The resulting DEM is clipped to the unified watershed boundary. The clipped DEM is saved as:
 “clipped_dem.tif”
