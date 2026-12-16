@@ -99,7 +99,9 @@ input_directory: The working directory containing watershed GeoPackage files.
 output_directory: The directory where watershed features intersecting the AOI are saved.
 ``` 
 ### Hydrological Processing
-[Hydro]  
+```
+[Hydro]
+```
 The flow accumulation threshold determines which raster cells will classify as streams. A low threshold may cause an abnormal appearance with way too streams which will have a straight and linear appearance.  
 Note: Hydrological processing is currently disabled, but this parameter is retained for future analysis.  
 ### PlanetScope Imagery
