@@ -242,6 +242,10 @@ Charles Pianosi (AOI definition & file organization) – chaspianosi@gmail.com
 
 Malcolm Smith Robson (Planet imagery workflow) - Malcolmfc11@gmail.com
 
+## Licence
+This project is distributed under the MIT Licence. See the LICENSE file for more information. 
+
+The licence applies to the source code developed for this project. Any third-party datasets and software used by the script remain subject to their respective licensing requirements.
 ## Sources used to develop this tool
 
 Sources  
