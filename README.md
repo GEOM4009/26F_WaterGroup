@@ -44,7 +44,7 @@ conda activate wheresmywater
 conda install -c conda-forge gdal geopandas rasterio shapely
 pip install planet whitebox whitebox-workflows
 
-User Input Requirements
+## User Input Requirements
 1. Area of Interest (AOI)
 The AOI is made as a box using the shapely package, with coordinates defined in the configuration file by the user.
 The default CRS is: EPSG:3578
@@ -72,7 +72,7 @@ The Planet API key is entered securely through a password-style prompt when the 
 
 ## Configuration File
 WheresMyWater uses a configuration file (.cfg) to define all user-defined data.
-Input
+### Input
 The program is configured to use an existing WorldDEM Neo Digital Terrain Model (DTM).
 [Input]
 dem_file = WorldDEMNeo_DTM_015_N63_50_W135_50_DEM.tif
@@ -80,7 +80,7 @@ dem_tiles_directory =
 •	dem_file: Specifies the existing DEM raster.
 •	dem_tiles_directory: Left blank because an existing DEM is being used instead of mosaicking multiple tiles.
 The DEM is expected to be located within the configured working directory.
-Area of Interest
+### Area of Interest
 The defines xmin, xmax, ymin, and ymax, as well as the CRS.
 [AOI]
 xmin = -135.348375
@@ -91,11 +91,11 @@ crs = EPSG:3578
 Watershed Inputs
 input_directory: The working directory containing watershed GeoPackage files.
 output_directory: The directory where watershed features intersecting the AOI are saved.
-Hydrological Processing
+### Hydrological Processing
 [Hydro]
 The flow accumulation threshold determines which raster cells will classify as streams. A low threshold will cause way too many
 Note: Hydrological processing is currently disabled, but this parameter is retained for future analysis.
-PlanetScope Imagery
+### PlanetScope Imagery
 [Planet]
 start_date = date (YYYY-MM-DD)
 end_date = date (YYYY-MM-DD)
@@ -112,14 +112,14 @@ product_bundle = str
 output_folder = str
 submit_order = true or false
 Note: submit_order = true enables actual Planet order submission. This means the user may have their account quota consumed or incur charges.
-Processing Options
+### Processing Options
 [Run]
 run_planet = true or false
 run_hydro = true or false
 It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur. 
 
 ## Workflow Description
-Steps
+### Steps
 1. AOI selection and watershed identification
 The user will define the minimum and maximum cooradinates of the AOI, which will create a polygon. Watershed features intersecting the AOI will be selected and saved as individual files. The selected watershed polygons are then combined into one unified watershed boundary using a geometric union. This new unified boundary is used as the “AOI” for the rest of the workflow.
 2. DEM preparation
