@@ -80,93 +80,93 @@ dem_tiles_directory =
 •	dem_tiles_directory: Left blank if an existing DEM is being supplied to the code, rather than multiple tiles being mosaicked.
 
 ### Area of Interest
-The defines xmin, xmax, ymin, and ymax, as well as the CRS.
-[AOI]
+The defines xmin, xmax, ymin, and ymax, as well as the CRS.  
+[AOI]  
 xmin = int or float  
 ymin = int or float   
 xmax = int or float  
 ymax = int or float  
 crs = EPSG:3578 (default, can be changed for use in different areas)  
-Watershed Inputs
-input_directory: The working directory containing watershed GeoPackage files.
-output_directory: The directory where watershed features intersecting the AOI are saved.
+### Watershed Inputs
+input_directory: The working directory containing watershed GeoPackage files.  
+output_directory: The directory where watershed features intersecting the AOI are saved.  
 ### Hydrological Processing
 [Hydro]
-The flow accumulation threshold determines which raster cells will classify as streams. A low threshold will cause way too many
+The flow accumulation threshold determines which raster cells will classify as streams. A low threshold may cause an abnormal appearance with way too streams which will have a straight and linear appearance.  
 Note: Hydrological processing is currently disabled, but this parameter is retained for future analysis.
 ### PlanetScope Imagery
 [Planet]
-start_date = date (YYYY-MM-DD)
-end_date = date (YYYY-MM-DD)
-max_cloud_cover = int or float
-max_view_angle = int or float (optional)
-sun_azimuth_range = int or float (optional)
-satellite_azimuth_range = int or float (optional)
-min_sun_elevation = int or float (optional)
-standard_quality_only = int or float
-min_aoi_coverage = int or float
-search_limit = int or float
-max_scenes = int or float
-product_bundle = str
-output_folder = str
-submit_order = true or false
-Note: submit_order = true enables actual Planet order submission. This means the user may have their account quota consumed or incur charges.
-### Processing Options
-[Run]
-run_planet = true or false
-run_hydro = true or false
-It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur. 
+start_date = date (YYYY-MM-DD)  
+end_date = date (YYYY-MM-DD)  
+max_cloud_cover = int or float  
+max_view_angle = int or float (optional)  
+sun_azimuth_range = int or float (optional)  
+satellite_azimuth_range = int or float (optional)  
+min_sun_elevation = int or float (optional)  
+standard_quality_only = int or float  
+min_aoi_coverage = int or float  
+search_limit = int or float  
+max_scenes = int or float  
+product_bundle = str  
+output_folder = str  
+submit_order = true or false  
+Note: submit_order = true enables actual Planet order submission. This means the user may have their account quota consumed or incur charges.  
+### Processing Options  
+[Run]  
+run_planet = true or false  
+run_hydro = true or false  
+It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur.   
 
 ## Workflow Description
 ### Steps
-1. AOI selection and watershed identification
+1. AOI selection and watershed identification  
 The user will define the minimum and maximum coordinates of the AOI, which will create a polygon. Watershed features intersecting the AOI will be selected and saved as individual files. The selected watershed polygons are then combined into one unified watershed boundary using a geometric union. This new unified boundary is used as the “AOI” for the rest of the workflow.
-2. DEM preparation
+2. DEM preparation  
 The DEM component supports both individual DEM tiles and pre-existing elevation rasters. When DEM tiles are supplied, they are mosaicked into one raster using Rasterio. The resulting DEM is clipped to the unified watershed boundary. The clipped DEM is saved as:
-“clipped_dem.tif”
+“clipped_dem.tif”  
 *NoData values are assigned a value of -32767.
-3. Hydrological processing
+3. Hydrological processing  
 The hydrological component uses GDAL and Whitebox to prepare the DEM and extract surface drainage networks. First, a a modified GeoTIFF with LZW compression and a compatible predictor setting is created. Then the DEM is reprojected into EPSG:3578 (Yukon Albers). Next, an Olympic filter as well as depression filling is effected. Finally, the actual hydrological processing may occur (flow direction & accumulation, and Strahler streams.
-4. Planet imagery download
+4. Planet imagery download  
 The Planet component searches the Planet Data API for suitable PlanetScope scenes.
-The following parameters can be used to filter the images downloaded:
--Date of image collection
--Maximum cloud cover
--AOI intersection
--Standard-quality permissions
--Satellite viewing angle
--Sun azimuth
--Satellite azimuth
--Minimum sun elevation
-The selected scenes are used to construct an imagery order containing three processing tools:
-1.	Harmonization: Harmonizes imagery to the Sentinel-2 reference sensor.
-2.	Clipping: Clips DEM to the AOI.
-3.	Compositing: Combines the selected scenes into a composite.
-The order is previewed before any actual submission. If ordering is enabled, the program submits the order and downloads the resulting imagery. The user is also informed of the order’s status. Downloaded TIFF files are filtered to exclude UDM files and empty files.
-5. Final output organization
+The following parameters can be used to filter the images downloaded:  
+-Date of image collection  
+-Maximum cloud cover  
+-AOI intersection  
+-Standard-quality permissions  
+-Satellite viewing angle  
+-Sun azimuth  
+-Satellite azimuth  
+-Minimum sun elevation  
+The selected scenes are used to construct an imagery order containing three processing tools:  
+1.	Harmonization: Harmonizes imagery to the Sentinel-2 reference sensor.  
+2.	Clipping: Clips DEM to the AOI.  
+3.	Compositing: Combines the selected scenes into a composite.  
+The order is previewed before any actual submission. If ordering is enabled, the program submits the order and downloads the resulting imagery. The user is also informed of the order’s status. Downloaded TIFF files are filtered to exclude UDM files and empty files.  
+5. Final output organization  
 All file outputs are saved into a directory where they are automatically organized into watershed, hydrological, or imagery files.
 
 ## Troubleshooting
 Error: “FutureWarning: Neither gdal.UseExceptions() nor gdal.DontUseExceptions() has been explicitly called. In GDAL 4.0, exceptions will be enabled by default.
-warnings.warn(”? 
-Likely Cause: This warning is a notice by GDAL that in future versions exceptions will be displayed, but for now the code has not specified if exceptions should be enabled or not. This is not an issue for this script. If you want to enable exceptions you can add gdal.UseExceptions() as a line at the start of the proc_dem() function.
+warnings.warn(”?   
+Likely Cause: This warning is a notice by GDAL that in future versions exceptions will be displayed, but for now the code has not specified if exceptions should be enabled or not. This is not an issue for this script. If you want to enable exceptions you can add gdal.UseExceptions() as a line at the start of the proc_dem() function.  
 
-Error: RaiseValueError: NO Watersheds in the AOI when I have run the code?
-Likely cause: Wrong file directory, file directory is empty.
+Error: RaiseValueError: NO Watersheds in the AOI when I have run the code?  
+Likely cause: Wrong file directory, file directory is empty.  
 
-Error: The resulting stream network does not look right / there are way too many streams. Why is that and what should I do to fix it?
-Likely cause:  The most likely reason is that the flow accumulation threshold is set too low. To fix this you should try a higher value (start with a value between 5,000 and 15,000) by changing the “flow_accum_threshold” parameter in the config file.
-Output Files
+Error: The resulting stream network does not look right / there are way too many streams. Why is that and what should I do to fix it?  
+Likely cause:  The most likely reason is that the flow accumulation threshold is set too low. To fix this you should try a higher value (start with a value between 5,000 and 15,000) by changing the “flow_accum_threshold” parameter in the config file.  
+## Output Files
 The final outputs are organized as follows:
-Final_Outputs/
-	Watersheds/
-		.gpkg watershed files selected as intersecting the AOI are found here.
-	Hydrological_Analysis_Files/
-		Flow_accum.tif
-		stream_raster.tif
-		streams.gpkg
-	Planet_Imagery/
-		All .tif files of the Planet download will be found here
+Final_Outputs/  
+	Watersheds/  
+		*.gpkg watershed files selected as intersecting the AOI are found here.*  
+	Hydrological_Analysis_Files/  
+		*Flow_accum.tif*  
+		*stream_raster.tif*  
+		*streams.gpkg*  
+	Planet_Imagery/  
+		*All .tif files of the Planet download will be found here*  
 ## Developers and contact information
 
 Samuel Galazka (DEM clipping and mosaicking) – samgalazka@gmail.com
