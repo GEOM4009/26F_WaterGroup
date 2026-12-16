@@ -101,6 +101,7 @@ output_directory: The directory where watershed features intersecting the AOI ar
 ### Hydrological Processing
 ```
 [Hydro]
+flow_accum_threshold = int or float
 ```
 The flow accumulation threshold determines which raster cells will classify as streams. A low threshold may cause an abnormal appearance with way too streams which will have a straight and linear appearance.  
 Note: Hydrological processing is currently disabled, but this parameter is retained for future analysis.  
