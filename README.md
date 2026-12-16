@@ -41,10 +41,12 @@ Python libraries
 The program is best run within a dedicated Python environment.  
 For example, using Conda:  
 
+```
 conda create -n wheresmywater python=3.11  
 conda activate wheresmywater  
 conda install -c conda-forge gdal geopandas rasterio shapely  
 pip install planet whitebox whitebox-workflows  
+```
 
 ## User Input Requirements
 1. Area of Interest (AOI)  
