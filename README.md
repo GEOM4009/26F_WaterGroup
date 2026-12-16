@@ -26,15 +26,15 @@ Python libraries
 |asyncio           |Asynchronous Planet API operations                        |
 |threading         |Manages asynchronous operations in an event loop          |
 |numpy             |Numerical processing                                      |
-|json              |                                                          |
-|datetime          |                                                          |
-|pathlib           |                                                          |
-|os                |                                                          |
-|sys               |                                                          |
-|argparse          |                                                          |
-|configparser      |                                                          |
-|getpass           |                                                          |	
-|glob              |                                                          |
+|json              |Manipulating JSON files                                   |
+|datetime          |Managing dates and timestamps                             |
+|pathlib           |File path management                                      |
+|os                |Interacts with operating system directly                  |
+|sys               |Interacts with python interpreter and runtime             |
+|argparse          |Parsing and writing arguments for the command line        |
+|configparser      |Reads and manages configuration file & interactions       |
+|getpass           |Secure API key insertion                                  |	
+|glob              |Finds files using wildcard searches                       |
 
 
 ## Installation
