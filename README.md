@@ -1,4 +1,4 @@
-===WheresMyWater===
+# WheresMyWater
 
 WheresMyWater is a tool designed in Python to generate stream networks and Planet imagery as they pertain to watersheds. The tool was designed for use in the Yukon but could easily be adapted for any other region using a projected coordinate system.
 The code in its totality is constituted of four main components:
@@ -11,7 +11,7 @@ The entire program is run with a configuration file, which allows the user to cu
 The final outputs are automatically filed into separate directories for watershed, hydrological, and satellite imagery data.
 
 
-Requirements and Dependencies
+## Requirements and Dependencies
 Your computer must have Python, as well as many packages as follows:
 Python libraries
 Library	Application
@@ -36,7 +36,7 @@ getpass
 glob	
 
 
-Installation
+## Installation
 The program is best run within a dedicated Python environment.
 For example, using Conda:
 conda create -n wheresmywater python=3.11
@@ -69,7 +69,8 @@ Alternatively, the user may provide a path to an existing DEM using dem_file, th
 4. PlanetScope satellite imagery
 The Planet imagery component requires an active planet account, a valid Planet API key, valid acquisition dates, and the pre-defined AOI.
 The Planet API key is entered securely through a password-style prompt when the imagery component runs.
-Configuration File
+
+## Configuration File
 WheresMyWater uses a configuration file (.cfg) to define all user-defined data.
 Input
 The program is configured to use an existing WorldDEM Neo Digital Terrain Model (DTM).
@@ -116,7 +117,8 @@ Processing Options
 run_planet = true or false
 run_hydro = true or false
 It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur. 
-Workflow Description
+
+## Workflow Description
 Steps
 1. AOI selection and watershed identification
 The user will define the minimum and maximum cooradinates of the AOI, which will create a polygon. Watershed features intersecting the AOI will be selected and saved as individual files. The selected watershed polygons are then combined into one unified watershed boundary using a geometric union. This new unified boundary is used as the “AOI” for the rest of the workflow.
@@ -144,7 +146,8 @@ The selected scenes are used to construct an imagery order containing three proc
 The order is previewed before any actual submission. If ordering is enabled, the program submits the order and downloads the resulting imagery. The user is also informed of the order’s status. Downloaded TIFF files are filtered to exclude UDM files and empty files.
 5. Final output organization
 At the end of the workflow, all generated outputs are copied into a final output directory, where they are automatically organized into watershed, hydrological, or imagery files.
-Troubleshooting
+
+## Troubleshooting
 Error: “FutureWarning: Neither gdal.UseExceptions() nor gdal.DontUseExceptions() has been explicitly called. In GDAL 4.0, exceptions will be enabled by default.
 warnings.warn(”? 
 Likely Cause: This warning is a notice by GDAL that in future versions exceptions will be displayed, but for now the code has not specified if exceptions should be enabled or not. This is not an issue for this script. If you want to enable exceptions you can add gdal.UseExceptions() as a line at the start of the proc_dem() function.
@@ -165,7 +168,7 @@ Final_Outputs/
 		streams.gpkg
 	Planet_Imagery/
 		All .tif files of the Planet download will be found here
-Developers and contact information
+## Developers and contact information
 Samuel Galazka (DEM clipping and mosaicking) – samgalazka@gmail.com
 Stella McTaggart (Hydrological processing) – mctaggartstella@gmail.com
 Charles Pianosi (AOI definition & file organization) – chaspianosi@gmail.com
