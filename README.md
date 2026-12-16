@@ -59,12 +59,11 @@ The code will automatically identify watersheds in the directory which intersect
 
 3. Digital Elevation Models (DEMs)
 The hydrological analysis component requires elevation data in GeoTIFF (.tif) format.
-There are two supported input approaches:
-Option A: Multiple DEM tiles
-Place all DEM tiles in a designated directory and specify that directory using dem_tiles_directory.
-The code will automatically identify all .tif files, mosaic them into one raster, and clip the resulting raster to the combined watershed bounding box.
-Option B: Existing DEM
-Alternatively, the user may provide a path to an existing DEM using dem_file, then the program will use this raster directly, clipping it to the watershed boundary.
+The code supports two methods of DEM selection:
+1: Mosaicking multiple DEM tiles
+This means the intersecting DEM tiles will be selected and mosaicked for hydrological processing.
+2.
+A path to an existing DEM can be specified by the user in lieu of the first workflow.
 
 4. PlanetScope satellite imagery
 The Planet imagery component requires an active planet account, a valid Planet API key, valid acquisition dates, and the pre-defined AOI.
@@ -78,8 +77,8 @@ The program is configured to use an existing WorldDEM Neo Digital Terrain Model 
 dem_file = WorldDEMNeo_DTM_015_N63_50_W135_50_DEM.tif
 dem_tiles_directory =
 •	dem_file: Specifies the existing DEM raster.
-•	dem_tiles_directory: Left blank because an existing DEM is being used instead of mosaicking multiple tiles.
-The DEM is expected to be located within the configured working directory.
+•	dem_tiles_directory: Left blank if an existing DEM is being supplied to the code, rather than multiple tiles being mosaicked.
+
 ### Area of Interest
 The defines xmin, xmax, ymin, and ymax, as well as the CRS.
 [AOI]
@@ -141,11 +140,11 @@ The following parameters can be used to filter the images downloaded:
 -Minimum sun elevation
 The selected scenes are used to construct an imagery order containing three processing tools:
 1.	Harmonization: Harmonizes imagery to the Sentinel-2 reference sensor.
-2.	Clipping: Clips imagery to the supplied AOI.
+2.	Clipping: Clips DEM to the AOI.
 3.	Compositing: Combines the selected scenes into a composite.
 The order is previewed before any actual submission. If ordering is enabled, the program submits the order and downloads the resulting imagery. The user is also informed of the order’s status. Downloaded TIFF files are filtered to exclude UDM files and empty files.
 5. Final output organization
-At the end of the workflow, all generated outputs are copied into a final output directory, where they are automatically organized into watershed, hydrological, or imagery files.
+All file outputs are saved into a directory where they are automatically organized into watershed, hydrological, or imagery files.
 
 ## Troubleshooting
 Error: “FutureWarning: Neither gdal.UseExceptions() nor gdal.DontUseExceptions() has been explicitly called. In GDAL 4.0, exceptions will be enabled by default.
