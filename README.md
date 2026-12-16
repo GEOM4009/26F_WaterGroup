@@ -83,21 +83,27 @@ dem_tiles_directory =
 2. dem_tiles_directory: Left blank if an existing DEM is being supplied to the code, rather than multiple tiles being mosaicked.  
 
 ### Area of Interest
-The defines xmin, xmax, ymin, and ymax, as well as the CRS.  
+The user defines xmin, xmax, ymin, and ymax, as well as the CRS.  
+```
 [AOI]  
 xmin = int or float  
 ymin = int or float   
 xmax = int or float  
 ymax = int or float  
-crs = EPSG:3578 (default, can be changed for use in different areas)  
-### Watershed Inputs
+crs = EPSG:3578 (default, can be changed for use in different areas)
+```
+### Watershed Inputs  
+```
+[Watershed]  
 input_directory: The working directory containing watershed GeoPackage files.  
-output_directory: The directory where watershed features intersecting the AOI are saved.  
+output_directory: The directory where watershed features intersecting the AOI are saved.
+``` 
 ### Hydrological Processing
 [Hydro]  
 The flow accumulation threshold determines which raster cells will classify as streams. A low threshold may cause an abnormal appearance with way too streams which will have a straight and linear appearance.  
-Note: Hydrological processing is currently disabled, but this parameter is retained for future analysis.
+Note: Hydrological processing is currently disabled, but this parameter is retained for future analysis.  
 ### PlanetScope Imagery
+```
 [Planet]  
 start_date = date (YYYY-MM-DD)  
 end_date = date (YYYY-MM-DD)  
@@ -112,13 +118,16 @@ search_limit = int or float
 max_scenes = int or float  
 product_bundle = str  
 output_folder = str  
-submit_order = true or false  
+submit_order = true or false
+```
 Note: submit_order = true enables actual Planet order submission. This means the user may have their account quota consumed or incur charges.  
 ### Processing Options  
+```
 [Run]   
 run_planet = true or false  
 run_hydro = true or false  
-It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur.   
+It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur.
+``` 
 
 ## Workflow Description
 ### Steps
@@ -127,7 +136,7 @@ The user will define the minimum and maximum coordinates of the AOI, which will 
 2. **DEM preparation**    
 The DEM component supports both individual DEM tiles and pre-existing elevation rasters. When DEM tiles are supplied, they are mosaicked into one raster using Rasterio. The resulting DEM is clipped to the unified watershed boundary. The clipped DEM is saved as:
 “clipped_dem.tif”  
-*NoData values are assigned a value of -32767.
+*NoData values are assigned a value of -32767.*
 3. **Hydrological processing**   
 The hydrological component uses GDAL and Whitebox to prepare the DEM and extract surface drainage networks. First, a a modified GeoTIFF with LZW compression and a compatible predictor setting is created. Then the DEM is reprojected into EPSG:3578 (Yukon Albers). Next, an Olympic filter as well as depression filling is effected. Finally, the actual hydrological processing may occur (flow direction & accumulation, and Strahler streams.
 4. **Planet imagery download**    
