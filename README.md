@@ -168,9 +168,9 @@ The following table (built by Malcolm Smith Robson) summarizes the parameters of
 ```
 [Run]   
 run_planet = true or false  
-run_hydro = true or false  
-It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur.
+run_hydro = true or false
 ``` 
+It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur.  
 
 ## Workflow Description
 ### Steps
