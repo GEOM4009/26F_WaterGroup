@@ -56,12 +56,12 @@ The default CRS (projection) is: EPSG:3578
 2. **Watersheds**    
 Watershed files must be GeoPackage (.gpkg) files.  
 All GeoPackage files must:  
-1. Contain valid geometries.  
-2. Have a defined coordinate reference system (be projected).  
+a) Contain valid geometries, and    
+b) Have a defined coordinate reference system (be projected).  
 The code will automatically identify watersheds in the directory which intersect the AOI.  
 
 3. **Digital Elevation Models (DEMs)**    
-The hydrological analysis component requires elevation data in GeoTIFF (.tif) format.  
+The hydrological analysis component requires elevation data in GeoTIFF (.tif) format.   
 The code supports two methods of DEM selection:  
 1: Mosaicking multiple DEM tiles  
 This means the intersecting DEM tiles will be selected and mosaicked for hydrological processing.  
