@@ -73,7 +73,7 @@ The Planet imagery component requires an active planet account, a valid Planet A
 The Planet API key is entered securely through a password-style prompt when the imagery component runs.  
 
 ## Configuration File  
-WheresMyWater uses a configuration file (.cfg) to define all user-defined data.  
+WheresMyWater uses a configuration file (.cfg) to accept all user-defined data.  
 ### Input  
 The program is configured to use an existing WorldDEM Neo Digital Terrain Model (DTM).  
 [Input]  
