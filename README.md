@@ -215,11 +215,11 @@ warnings.warn(”?*
 **Error:** *Why am I getting an authentication error when attempting to access Planet imagery?*  
 **Solutions:** The user should ensure that their API key has been entered correctly and that their Planet account has access to the imagery being requested.  
 
-**Error:** *Why is the script not finding any Planet imagery?*
-**Solutions:** The parameters specified in the configuration file may be too restrictive. We recommend increasing the date range or maximum cloud cover percentage. The user can also remove optional filters by leaving their values blank in the configuration file.
+**Error:** *Why is the script not finding any Planet imagery?*  
+**Solutions:** The parameters specified in the configuration file may be too restrictive. We recommend increasing the date range or maximum cloud cover percentage. The user can also remove optional filters by leaving their values blank in the configuration file.   
 
-**Error:** *Why has no imagery been downloaded even though the script has finished running?*
-**Solutions:** The user should ensure that both run_planet and submit_order are set to True in the configuration file. If submit_order is set to False, the script will only preview the order. The user should also check whether any suitable imagery was found.
+**Error:** *Why has no imagery been downloaded even though the script has finished running?*  
+**Solutions:** The user should ensure that both run_planet and submit_order are set to True in the configuration file. If submit_order is set to False, the script will only preview the order. The user should also check whether any suitable imagery was found.  
 
 ## Output Files
 The final outputs are organized as follows:  
