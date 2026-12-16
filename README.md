@@ -94,11 +94,11 @@ crs = EPSG:3578 (default, can be changed for use in different areas)
 input_directory: The working directory containing watershed GeoPackage files.  
 output_directory: The directory where watershed features intersecting the AOI are saved.  
 ### Hydrological Processing
-[Hydro]
+[Hydro]  
 The flow accumulation threshold determines which raster cells will classify as streams. A low threshold may cause an abnormal appearance with way too streams which will have a straight and linear appearance.  
 Note: Hydrological processing is currently disabled, but this parameter is retained for future analysis.
 ### PlanetScope Imagery
-[Planet]
+[Planet]  
 start_date = date (YYYY-MM-DD)  
 end_date = date (YYYY-MM-DD)  
 max_cloud_cover = int or float  
@@ -115,7 +115,7 @@ output_folder = str
 submit_order = true or false  
 Note: submit_order = true enables actual Planet order submission. This means the user may have their account quota consumed or incur charges.  
 ### Processing Options  
-[Run]  
+[Run]   
 run_planet = true or false  
 run_hydro = true or false  
 It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur.   
