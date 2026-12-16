@@ -122,15 +122,15 @@ It is possible to download Planet imagery without running any hydrological proce
 
 ## Workflow Description
 ### Steps
-1. AOI selection and watershed identification  
+1. **AOI selection and watershed identification**   
 The user will define the minimum and maximum coordinates of the AOI, which will create a polygon. Watershed features intersecting the AOI will be selected and saved as individual files. The selected watershed polygons are then combined into one unified watershed boundary using a geometric union. This new unified boundary is used as the “AOI” for the rest of the workflow.
-2. DEM preparation  
+2. **DEM preparation**    
 The DEM component supports both individual DEM tiles and pre-existing elevation rasters. When DEM tiles are supplied, they are mosaicked into one raster using Rasterio. The resulting DEM is clipped to the unified watershed boundary. The clipped DEM is saved as:
 “clipped_dem.tif”  
 *NoData values are assigned a value of -32767.
-3. Hydrological processing  
+3. **Hydrological processing**   
 The hydrological component uses GDAL and Whitebox to prepare the DEM and extract surface drainage networks. First, a a modified GeoTIFF with LZW compression and a compatible predictor setting is created. Then the DEM is reprojected into EPSG:3578 (Yukon Albers). Next, an Olympic filter as well as depression filling is effected. Finally, the actual hydrological processing may occur (flow direction & accumulation, and Strahler streams.
-4. Planet imagery download  
+4. **Planet imagery download**    
 The Planet component searches the Planet Data API for suitable PlanetScope scenes.
 The following parameters can be used to filter the images downloaded:  
 -Date of image collection  
@@ -146,7 +146,7 @@ The selected scenes are used to construct an imagery order containing three proc
 2.	Clipping: Clips DEM to the AOI.  
 3.	Compositing: Combines the selected scenes into a composite.  
 The order is previewed before any actual submission. If ordering is enabled, the program submits the order and downloads the resulting imagery. The user is also informed of the order’s status. Downloaded TIFF files are filtered to exclude UDM files and empty files.  
-5. Final output organization  
+5. **Final output organization**    
 All file outputs are saved into a directory where they are automatically organized into watershed, hydrological, or imagery files.
 
 ## Troubleshooting
