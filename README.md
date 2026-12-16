@@ -48,13 +48,13 @@ conda install -c conda-forge gdal geopandas rasterio shapely
 pip install planet whitebox whitebox-workflows  
 ```
 
-## User Input Requirements
+## What the user must have ready
 1. **Area of Interest (AOI)**    
-The AOI is made as a box using the shapely package, with coordinates defined in the configuration file by the user. The main use of the AOI is to identify watersheds that intersect it.  
+The AOI is made as a box using the shapely package, with coordinates defined in the configuration file by the user. The main use of the AOI is to identify watersheds that intersect it.The user should be ready to input the coordinates of this bounding box.    
 The default CRS (projection) is: EPSG:3578  
 
 2. **Watersheds**    
-Watershed files must be GeoPackage (.gpkg) files.  
+Watershed files must be GeoPackage (.gpkg) files. The user must already have these files.    
 All GeoPackage files must:  
 a) Contain valid geometries, and    
 b) Have a defined coordinate reference system (be projected).  
@@ -62,7 +62,7 @@ The code will automatically identify watersheds in the directory which intersect
 
 3. **Digital Elevation Models (DEMs)**    
 The hydrological analysis component requires elevation data in GeoTIFF (.tif) format.   
-The code supports two methods of DEM selection:  
+This code can enact two methods of DEM selection:  
 a) Mosaicking multiple DEM tiles  
 This means the intersecting DEM tiles will be selected and mosaicked for hydrological processing.  
 a) Choosing a pre-made DEM   
@@ -168,9 +168,9 @@ The following table (built by Malcolm Smith Robson) summarizes the parameters of
 ```
 [Run]   
 run_planet = true or false  
-run_hydro = true or false  
-It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur.
+run_hydro = true or false
 ``` 
+It is possible to download Planet imagery without running any hydrological processing. Watershed identification and selection will still occur.  
 
 ## Workflow Description
 ### Steps
@@ -202,15 +202,24 @@ The order is previewed before any actual submission. If ordering is enabled, the
 All file outputs are saved into a directory where they are automatically organized into watershed, hydrological, or imagery files.
 
 ## Troubleshooting
-**Error:** “FutureWarning: Neither gdal.UseExceptions() nor gdal.DontUseExceptions() has been explicitly called. In GDAL 4.0, exceptions will be enabled by default.
-warnings.warn(”?   
-**Likely Cause:** This warning is a notice by GDAL that in future versions exceptions will be displayed, but for now the code has not specified if exceptions should be enabled or not. This is not an issue for this script. If you want to enable exceptions you can add gdal.UseExceptions() as a line at the start of the proc_dem() function.  
+**Error:** *“FutureWarning: Neither gdal.UseExceptions() nor gdal.DontUseExceptions() has been explicitly called. In GDAL 4.0, exceptions will be enabled by default.
+warnings.warn(”?*     
+**Solutions:** This warning is a notice by GDAL that in future versions exceptions will be displayed, but for now the code has not specified if exceptions should be enabled or not. This is not an issue for this script. If you want to enable exceptions you can add gdal.UseExceptions() as a line at the start of the proc_dem() function.  
 
-**Error:** RaiseValueError: NO Watersheds in the AOI when I have run the code?  
-**Likely cause:** Wrong file directory, file directory is empty.  
+**Error:** *RaiseValueError: NO Watersheds in the AOI when I have run the code?*    
+**Solutions:** Wrong file directory, file directory is empty.  
 
-**Error:** The resulting stream network does not look right / there are way too many streams. Why is that and what should I do to fix it?  
-**Likely cause:**  The most likely reason is that the flow accumulation threshold is set too low. To fix this you should try a higher value (start with a value between 5,000 and 15,000) by changing the “flow_accum_threshold” parameter in the config file.  
+**Error:** *The resulting stream network does not look right / there are way too many streams. Why is that and what should I do to fix it?*  
+**Solutions:**  The most likely reason is that the flow accumulation threshold is set too low. To fix this you should try a higher value (start with a value between 5,000 and 15,000) by changing the “flow_accum_threshold” parameter in the config file.  
+
+**Error:** *Why am I getting an authentication error when attempting to access Planet imagery?*  
+**Solutions:** The user should ensure that their API key has been entered correctly and that their Planet account has access to the imagery being requested.  
+
+**Error:** *Why is the script not finding any Planet imagery?*  
+**Solutions:** The parameters specified in the configuration file may be too restrictive. We recommend increasing the date range or maximum cloud cover percentage. The user can also remove optional filters by leaving their values blank in the configuration file.   
+
+**Error:** *Why has no imagery been downloaded even though the script has finished running?*  
+**Solutions:** The user should ensure that both run_planet and submit_order are set to True in the configuration file. If submit_order is set to False, the script will only preview the order. The user should also check whether any suitable imagery was found.  
 
 ## Output Files
 The final outputs are organized as follows:  
