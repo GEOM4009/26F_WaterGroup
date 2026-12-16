@@ -13,16 +13,16 @@ The final outputs are automatically filed into separate directories for watershe
 
 ## Requirements and Dependencies
 Your computer must have Python, as well as many packages as follows:
-Python libraries
-Library	Application
-planet	Planet API authentication, imagery searching and ordering
-geopandas	Manipulating vector data
-shapely	Manipulating vector data
-rasterio	Reading, mosaicking, clipping, and writing raster datasets
-GDAL (osgeo)	Raster translation, reprojection, and image processing
-whitebox-workflows	Hydrological and terrain analysis
-whitebox	Additional Whitebox geospatial processing tools
-asyncio	Asynchronous Planet API operations
+Python libraries 
+| Library|Application|
+|planet|Planet API authentication, imagery searching and ordering|
+|geopandas|Manipulating vector data|
+|shapely|Manipulating vector data|
+|rasterio|Reading, mosaicking, clipping, and writing raster datasets|
+|GDAL (osgeo)|Raster translation, reprojection, and image processing|
+|whitebox-workflows|Hydrological and terrain analysis|
+|whitebox|Additional Whitebox geospatial processing tools|
+|asyncio|Asynchronous Planet API operations|
 threading	Managing asynchronous operations when an event loop is already running
 numpy	Numerical processing dependency used by geospatial libraries
 json	
