@@ -82,11 +82,11 @@ dem_tiles_directory =
 ### Area of Interest
 The defines xmin, xmax, ymin, and ymax, as well as the CRS.
 [AOI]
-xmin = int or float
-ymin = int or float
-xmax = int or float
-ymax = int or float
-crs = EPSG:3578 (default, can be changed for use in different areas)
+xmin = int or float  
+ymin = int or float   
+xmax = int or float  
+ymax = int or float  
+crs = EPSG:3578 (default, can be changed for use in different areas)  
 Watershed Inputs
 input_directory: The working directory containing watershed GeoPackage files.
 output_directory: The directory where watershed features intersecting the AOI are saved.
