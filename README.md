@@ -129,39 +129,39 @@ The following table (built by Malcolm Smith Robson) summarizes the parameters of
 | Parameter | Description | Example in correct format |
 |---|---|---|
 | **[Dir]** | **Working directory** | |
-| `directory` | The main working directory in which the input data and resulting outputs are stored. | `C:/Documents/WheresMyWater` |
+| directory | The main working directory in which the input data and resulting outputs are stored. | C:/Documents/WheresMyWater |
 | **[Input]** | **Input data** | |
-| `dem_file` | The file path of an existing DEM that the user wishes to use. | `DEM/davidson_dem.tif` |
-| `dem_tiles_directory` | The directory containing the DEM tiles that will be mosaiced together. | `DEM_Tiles` |
+| dem_file | The file path of an existing DEM that the user wishes to use. | DEM/davidson_dem.tif |
+| dem_tiles_directory | The directory containing the DEM tiles that will be mosaiced together. | DEM_Tiles |
 | **[AOI]** | **Area of interest** | |
-| `xmin` | Minimum X-coordinate of the desired AOI. | `500000` |
-| `ymin` | Minimum Y-coordinate of the desired AOI. | `7000000` |
-| `xmax` | Maximum X-coordinate of the desired AOI. | `510000` |
-| `ymax` | Maximum Y-coordinate of the desired AOI. | `7010000` |
-| `crs` | Coordinate reference system associated with the coordinates provided by the user. | `EPSG:32608` |
+| xmin | Minimum X-coordinate of the desired AOI. | 500000 |
+| ymin | Minimum Y-coordinate of the desired AOI. | 7000000 |
+| xmax | Maximum X-coordinate of the desired AOI. | 510000 |
+| ymax | Maximum Y-coordinate of the desired AOI. | 7010000 |
+| crs | Coordinate reference system associated with the coordinates provided by the user. | EPSG:32608 |
 | **[Watershed]** | **Watershed selection** | |
-| `input_directory` | The directory containing the watershed polygons in GeoPackage format. | `Watersheds` |
-| `output_directory` | The directory in which the selected watershed polygons will be saved. | `Selected_Watersheds` |
+| input_directory | The directory containing the watershed polygons in GeoPackage format. | Watersheds |
+| output_directory | The directory in which the selected watershed polygons will be saved. | Selected_Watersheds |
 | **[Hydro]** | **Hydrological processing** | |
-| `flow_accum_threshold` | The minimum number of contributing raster cells required for a cell to be classified as part of a stream. | `10000` |
+| flow_accum_threshold | The minimum number of contributing raster cells required for a cell to be classified as part of a stream. | 10000 |
 | **[Planet]** | **Planet imagery** | |
-| `start_date` | The earliest date on which the imagery can have been acquired (YYYY-MM-DD). | `2025-06-01` |
-| `end_date` | The latest date on which the imagery can have been acquired (YYYY-MM-DD). | `2025-08-31` |
-| `max_cloud_cover` | The maximum percentage of cloud cover permitted within an individual image. | `10` |
-| `max_view_angle` | The maximum viewing angle of the satellite when the image was acquired, measured in degrees. | `15` |
-| `sun_azimuth_range` | The minimum and maximum azimuth of the sun when the image was acquired, measured in degrees and separated by a comma. | `90,270` |
-| `satellite_azimuth_range` | The minimum and maximum azimuth of the satellite when the image was acquired, measured in degrees and separated by a comma. | `0,360` |
-| `min_sun_elevation` | The minimum elevation angle of the sun when the image was acquired, measured in degrees. | `20` |
-| `standard_quality_only` | Determines whether the search will only return imagery classified by Planet as standard quality. | `true` |
-| `min_aoi_coverage` | The minimum percentage of the AOI that must be covered by the footprint of an individual image. | `80` |
-| `search_limit` | The maximum number of scenes that can be returned by the initial imagery search. | `100` |
-| `max_scenes` | The maximum number of scenes that can be selected for the final imagery composite. | `5` |
-| `product_bundle` | The type of imagery and associated data that will be requested from Planet. | `analytic_sr_udm2` |
-| `output_folder` | The directory in which the Planet imagery will initially be downloaded. | `Planet_Outputs` |
-| `submit_order` | Determines whether the script will submit an order to Planet (`True`) or simply display a preview of the order (`False`). | `False` |
+| start_date | The earliest date on which the imagery can have been acquired (YYYY-MM-DD). | 2025-06-01 |
+| end_date | The latest date on which the imagery can have been acquired (YYYY-MM-DD). | 2025-08-31 |
+| max_cloud_cover | The maximum percentage of cloud cover permitted within an individual image. | 10 |
+| max_view_angle | The maximum viewing angle of the satellite when the image was acquired, measured in degrees. | 15 |
+| sun_azimuth_range | The minimum and maximum azimuth of the sun when the image was acquired, measured in degrees and separated by a comma. | 90,270 |
+| satellite_azimuth_range | The minimum and maximum azimuth of the satellite when the image was acquired, measured in degrees and separated by a comma. | 0,360 |
+| min_sun_elevation | The minimum elevation angle of the sun when the image was acquired, measured in degrees. | 20 |
+| standard_quality_only | Determines whether the search will only return imagery classified by Planet as standard quality. | true |
+| min_aoi_coverage | The minimum percentage of the AOI that must be covered by the footprint of an individual image. | 80 |
+| search_limit | The maximum number of scenes that can be returned by the initial imagery search. | 100 |
+| max_scenes | The maximum number of scenes that can be selected for the final imagery composite. | 5 |
+| product_bundle | The type of imagery and associated data that will be requested from Planet. | analytic_sr_udm2 |
+| output_folder | The directory in which the Planet imagery will initially be downloaded. | Planet_Outputs |
+| submit_order | Determines whether the script will submit an order to Planet (True) or simply display a preview of the order (False). | False |
 | **[Run]** | **Run settings** | |
-| `run_planet` | Determines whether the Planet imagery component of the script will be run. | `True` |
-| `run_hydro` | Determines whether the hydrological processing component of the script will be run. | `True` |
+| run_planet | Determines whether the Planet imagery component of the script will be run. | True |
+| run_hydro | Determines whether the hydrological processing component of the script will be run. | True |
 
 
 ### Processing Options  
