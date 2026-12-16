@@ -48,13 +48,13 @@ conda install -c conda-forge gdal geopandas rasterio shapely
 pip install planet whitebox whitebox-workflows  
 ```
 
-## User Input Requirements
+## What the user must have ready
 1. **Area of Interest (AOI)**    
-The AOI is made as a box using the shapely package, with coordinates defined in the configuration file by the user. The main use of the AOI is to identify watersheds that intersect it.  
+The AOI is made as a box using the shapely package, with coordinates defined in the configuration file by the user. The main use of the AOI is to identify watersheds that intersect it.The user should be ready to input the coordinates of this bounding box.    
 The default CRS (projection) is: EPSG:3578  
 
 2. **Watersheds**    
-Watershed files must be GeoPackage (.gpkg) files.  
+Watershed files must be GeoPackage (.gpkg) files. The user must already have these files.    
 All GeoPackage files must:  
 a) Contain valid geometries, and    
 b) Have a defined coordinate reference system (be projected).  
@@ -62,7 +62,7 @@ The code will automatically identify watersheds in the directory which intersect
 
 3. **Digital Elevation Models (DEMs)**    
 The hydrological analysis component requires elevation data in GeoTIFF (.tif) format.   
-The code supports two methods of DEM selection:  
+This code can enact two methods of DEM selection:  
 a) Mosaicking multiple DEM tiles  
 This means the intersecting DEM tiles will be selected and mosaicked for hydrological processing.  
 a) Choosing a pre-made DEM   
