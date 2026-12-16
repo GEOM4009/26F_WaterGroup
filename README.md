@@ -48,7 +48,7 @@ conda install -c conda-forge gdal geopandas rasterio shapely
 pip install planet whitebox whitebox-workflows  
 ```
 
-## What the user must have ready
+## What the User Must Have Ready
 1. **Area of Interest (AOI)**    
 The AOI is made as a box using the shapely package, with coordinates defined in the configuration file by the user. The main use of the AOI is to identify watersheds that intersect it.The user should be ready to input the coordinates of this bounding box.    
 The default CRS (projection) is: EPSG:3578  
