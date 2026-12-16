@@ -63,9 +63,9 @@ The code will automatically identify watersheds in the directory which intersect
 3. **Digital Elevation Models (DEMs)**    
 The hydrological analysis component requires elevation data in GeoTIFF (.tif) format.   
 The code supports two methods of DEM selection:  
-1: Mosaicking multiple DEM tiles  
+a) Mosaicking multiple DEM tiles  
 This means the intersecting DEM tiles will be selected and mosaicked for hydrological processing.  
-2. Choosing a pre-made DEM  
+a) Choosing a pre-made DEM   
 A path to an existing DEM can be specified by the user in lieu of the first workflow.  
 
 4. **Planet satellite imagery**    
