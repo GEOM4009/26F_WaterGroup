@@ -162,14 +162,14 @@ Likely cause:  The most likely reason is that the flow accumulation threshold is
 ## Output Files
 The final outputs are organized as follows:
 -Final_Outputs/  
-	-Watersheds/  
-		-*.gpkg watershed files selected as intersecting the AOI are found here.*  
-	-Hydrological_Analysis_Files/  
-		-*Flow_accum.tif*  
-		-*stream_raster.tif*  
-		-*streams.gpkg*  
-	-Planet_Imagery/  
-		-*All .tif files of the Planet download will be found here*  
+	---Watersheds/  
+		------*.gpkg watershed files selected as intersecting the AOI are found here.*  
+	---Hydrological_Analysis_Files/  
+		------*Flow_accum.tif*  
+		------*stream_raster.tif*  
+		------*streams.gpkg*  
+	---Planet_Imagery/  
+		------*All .tif files of the Planet download will be found here*  
 ## Developers and contact information
 
 Samuel Galazka (DEM clipping and mosaicking) – samgalazka@gmail.com
