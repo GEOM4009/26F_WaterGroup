@@ -1,19 +1,19 @@
 # WheresMyWater
 
-WheresMyWater is a tool designed in Python to generate stream networks and Planet imagery as they pertain to watersheds. The tool was designed for use in the Yukon but could easily be adapted for any other region using a projected coordinate system.
-The code in its totality is constituted of four main components:
-1.	AOI definition and watershed selection
-2.	DEM mosaicking and clipping
-3.	Hydrological analysis
-4.	Planet satellite imagery
-The combination of these four components will output a complete batch of files containing all the information pertinent to the AOI.
-The entire program is run with a configuration file, which allows the user to customize all in-code variables, (AOI, chosen datasets, hydrological parameters, satellite imagery parameters, API key, etc).
-The final outputs are automatically filed into separate directories for watershed, hydrological, and satellite imagery data.
+WheresMyWater is a tool designed in Python to generate stream networks and Planet imagery as they pertain to watersheds. The tool was designed for use in the Yukon but could easily be adapted for any other region using a projected coordinate system.  
+The code in its totality is constituted of four main components:  
+1.	AOI definition and watershed selection  
+2.	DEM mosaicking and clipping  
+3.	Hydrological analysis  
+4.	Planet satellite imagery  
+The combination of these four components will output a complete batch of files containing all the information pertinent to the AOI.  
+The entire program is run with a configuration file, which allows the user to customize all in-code variables, (AOI, chosen datasets, hydrological parameters, satellite imagery parameters, API key, etc).  
+The final outputs are automatically filed into separate directories for watershed, hydrological, and satellite imagery data.  
 
 
 ## Requirements and Dependencies
-Your computer must have Python, as well as many packages as follows:
-Python libraries 
+Your computer must have Python, as well as many packages as follows:  
+Python libraries  
 | Library          |Application                                               |
 |------------------|----------------------------------------------------------|
 |planet            |Planet API authentication, imagery searching and ordering |
@@ -38,46 +38,47 @@ Python libraries
 
 
 ## Installation
-The program is best run within a dedicated Python environment.
-For example, using Conda:
-conda create -n wheresmywater python=3.11
-conda activate wheresmywater
-conda install -c conda-forge gdal geopandas rasterio shapely
-pip install planet whitebox whitebox-workflows
+The program is best run within a dedicated Python environment.  
+For example, using Conda:  
+
+conda create -n wheresmywater python=3.11  
+conda activate wheresmywater  
+conda install -c conda-forge gdal geopandas rasterio shapely  
+pip install planet whitebox whitebox-workflows  
 
 ## User Input Requirements
-1. Area of Interest (AOI)
-The AOI is made as a box using the shapely package, with coordinates defined in the configuration file by the user. The main use of the AOI is to identify watersheds that intersect it.
-The default CRS (projection) is: EPSG:3578
+1. Area of Interest (AOI)  
+The AOI is made as a box using the shapely package, with coordinates defined in the configuration file by the user. The main use of the AOI is to identify watersheds that intersect it.  
+The default CRS (projection) is: EPSG:3578  
 
-2. Watersheds
-Watershed files must be GeoPackage (.gpkg) files.
-All GeoPackage files must:
-1. Contain valid geometries.
-2. Have a defined coordinate reference system (be projected).
-The code will automatically identify watersheds in the directory which intersect the AOI.
+2. Watersheds  
+Watershed files must be GeoPackage (.gpkg) files.  
+All GeoPackage files must:  
+1. Contain valid geometries.  
+2. Have a defined coordinate reference system (be projected).  
+The code will automatically identify watersheds in the directory which intersect the AOI.  
 
-3. Digital Elevation Models (DEMs)
-The hydrological analysis component requires elevation data in GeoTIFF (.tif) format.
-The code supports two methods of DEM selection:
-1: Mosaicking multiple DEM tiles
-This means the intersecting DEM tiles will be selected and mosaicked for hydrological processing.
-2. Choosing a pre-made DEM
-A path to an existing DEM can be specified by the user in lieu of the first workflow.
+3. Digital Elevation Models (DEMs)  
+The hydrological analysis component requires elevation data in GeoTIFF (.tif) format.  
+The code supports two methods of DEM selection:  
+1: Mosaicking multiple DEM tiles  
+This means the intersecting DEM tiles will be selected and mosaicked for hydrological processing.  
+2. Choosing a pre-made DEM  
+A path to an existing DEM can be specified by the user in lieu of the first workflow.  
 
-4. Planet satellite imagery
-The Planet imagery component requires an active planet account, a valid Planet API key, valid acquisition dates, and the pre-defined AOI.
-The Planet API key is entered securely through a password-style prompt when the imagery component runs.
+4. Planet satellite imagery  
+The Planet imagery component requires an active planet account, a valid Planet API key, valid acquisition dates, and the pre-defined AOI.  
+The Planet API key is entered securely through a password-style prompt when the imagery component runs.  
 
-## Configuration File
-WheresMyWater uses a configuration file (.cfg) to define all user-defined data.
-### Input
-The program is configured to use an existing WorldDEM Neo Digital Terrain Model (DTM).
-[Input]
-dem_file = WorldDEMNeo_DTM_015_N63_50_W135_50_DEM.tif
-dem_tiles_directory =
-•	dem_file: Specifies the existing DEM raster.
-•	dem_tiles_directory: Left blank if an existing DEM is being supplied to the code, rather than multiple tiles being mosaicked.
+## Configuration File  
+WheresMyWater uses a configuration file (.cfg) to define all user-defined data.  
+### Input  
+The program is configured to use an existing WorldDEM Neo Digital Terrain Model (DTM).  
+[Input]  
+dem_file = WorldDEMNeo_DTM_015_N63_50_W135_50_DEM.tif  
+dem_tiles_directory =  
+1. dem_file: Specifies the existing DEM raster.  
+2. dem_tiles_directory: Left blank if an existing DEM is being supplied to the code, rather than multiple tiles being mosaicked.  
 
 ### Area of Interest
 The defines xmin, xmax, ymin, and ymax, as well as the CRS.  
