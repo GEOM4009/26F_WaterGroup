@@ -142,9 +142,9 @@ The following parameters can be used to filter the images downloaded:
 -Satellite azimuth  
 -Minimum sun elevation  
 The selected scenes are used to construct an imagery order containing three processing tools:  
-1.	Harmonization: Harmonizes imagery to the Sentinel-2 reference sensor.  
-2.	Clipping: Clips DEM to the AOI.  
-3.	Compositing: Combines the selected scenes into a composite.  
+a) Harmonization: Harmonizes imagery to the Sentinel-2 reference sensor.  
+b) Clipping: Clips DEM to the AOI.  
+c) Compositing: Combines the selected scenes into a composite.  
 The order is previewed before any actual submission. If ordering is enabled, the program submits the order and downloads the resulting imagery. The user is also informed of the order’s status. Downloaded TIFF files are filtered to exclude UDM files and empty files.  
 5. **Final output organization**    
 All file outputs are saved into a directory where they are automatically organized into watershed, hydrological, or imagery files.
