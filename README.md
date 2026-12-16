@@ -192,3 +192,36 @@ Stella McTaggart (Hydrological processing) – mctaggartstella@gmail.com
 Charles Pianosi (AOI definition & file organization) – chaspianosi@gmail.com
 
 Malcolm Smith Robson (Planet imagery workflow) - Malcolmfc11@gmail.com
+
+## Sources used to develop this tool
+
+Sources  
+Planet Labs. (n.d.). Planet SDK for Python – Python SDK User Guide. https://planet-sdk-for-python.readthedocs.io/en/stable/python/sdk-guide/  
+Planet Labs. (n.d.). Planet SDK for Python – Async SDK User Guide. https://planet-sdk-for-python.readthedocs.io/en/latest/python/async-sdk-guide/  
+Python Software Foundation. (n.d.). Asyncio runners. Python documentation. https://docs.python.org/3/library/asyncio-runner.html  
+Python Software Foundation. (n.d.). Event loop. Python documentation. https://docs.python.org/3/library/asyncio-eventloop.html  
+Python Software Foundation. (n.d.). Threading — Thread-based parallelism. Python documentation. https://docs.python.org/3/library/threading.html  
+Planet Labs. (n.d.). Planet SDK for Python – API Reference. https://planet-sdk-for-python.readthedocs.io/en/stable/python/sdk-reference/  
+Planet Labs. (n.d.). Data API Reference. https://docs.planet.com/develop/apis/data/reference/  
+Planet Labs. (n.d.). Orders API – Tools. https://docs.planet.com/develop/apis/orders/tools/  
+Planet Labs. (n.d.). PlanetScope Imagery. https://docs.planet.com/data/imagery/planetscope/  
+Whitebox Geospatial Inc. (n.d.). Spatial Hydrology - Whitebox Workflows for Python User Manual. https://www.whiteboxgeo.com/manuals/api/python/spatial-hydrology.html   
+Choose a License. (n.d.). MIT License. https://choosealicense.com/licenses/mit/  
+Gillies, S. (2021, December 17). The shapely user manual. Shapely Documentation. https://shapely.readthedocs.io/en/stable/manual.html  
+Marchaidez, A. (2023, April 8). How to generate a dictionary of files and directories with python. Medium. https://medium.com/@angelomarchaidez/how-to-generate-a-dictionary-of-files-and-directories-with-python-d8a303bfc9f2  
+
+Create Dictionary from Folder. (n.d.). Stack Overflow. https://stackoverflow.com/questions/69540861/create-dictionary-from-folder  
+
+Thakur, A. (n.d.). How to handle exception inside a python for loop? Tutorialspoint.Com. https://www.tutorialspoint.com/article/how-to-handle-exception-inside-a-python-for-loop  
+
+raising ValueError in a for loop. (n.d.). Stack Overflow 
+https://stackoverflow.com/questions/73794825/raising-valueerror-in-a-for-loop  
+
+W3 Schools. (2024). Python try except. Www.W3schools.Com. https://www.w3schools.com/python/python_try_except.asp  
+
+Why do we need the “finally:” clause in Python, if we can just write code after the “try:” block? (n.d.). Stack Overflow. Retrieved https://stackoverflow.com/questions/11551996/why-do-we-need-the-finally-clause-in-python-if-we-can-just-write-code-after  
+
+GitHub, Inc. (n.d.). SRTM-30m-DEM-Terrain-Hydrology-Analysis/srtm30_dem_analysis.Ipynb. GitHub. Retrieved December 13, 2026, from https://github.com/AmirhosseinHaddadi/SRTM-30m-DEM-Terrain-Hydrology-Analysis/blob/main/SRTM30_DEM_Analysis.ipynb  
+
+mhweber. (2025, October 31). Clipping rasters with GeoPandas and Rasterio. Gist. https://gist.github.com/mhweber/1af47ef361c3b20184455060945ac61b  
+
